@@ -1,0 +1,14 @@
+{
+  "name": "k1-understand-everything",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "collect": "node collect.mjs",
+    "build": "node build.mjs",
+    "preview": "wrangler dev",
+    "deploy": "node build.mjs && wrangler pages deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  }
+}

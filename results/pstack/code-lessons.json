@@ -1,0 +1,3486 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-08T13:28:27.164Z",
+  "files": {
+    "README.md": {
+      "overview": "pstack 專案的門面文件，由作者 poteto 撰寫，說明這套 plugin 的理念（先求深度、寫更少但品質更高的程式碼）、安裝方式、核心入口 `/poteto-mode` 以及所有隨附的 skills、playbooks 與 principles。它是導覽第 1 步的主角，也是理解其他所有檔案的索引：幾乎每個表格列都連結到 `skills/` 底下的實際 SKILL.md。",
+      "sections": [
+        {
+          "title": "理念與定位",
+          "lineRange": [
+            1,
+            13
+          ],
+          "explanation": "開頭以第一人稱說明 pstack 的動機：反對 AI 產出大量低品質「slop」程式碼，主張「if you want to go fast, go deep first」。三段粗體標語分別對應品質、可放心平行化（fearless parallelism）與多模型工作流程三大賣點，這些價值觀貫穿後面所有 skill 的設計。",
+          "tourOrder": 1
+        },
+        {
+          "title": "安裝與 Claude Code 適配",
+          "lineRange": [
+            15,
+            32
+          ],
+          "explanation": "列出 Cursor 的 `/add-plugin` 與 Claude Code 的 marketplace 安裝指令，並說明 Claude Code 會為指令加上 `pstack:` 前綴。值得注意的是 Claude Code 安裝的是由 `scripts/generate-pstack-harness-trees.mjs` 產生的副本，CI 會檢查副本是否過期，這是一種把「保持同步」編碼成結構而非靠人記得的做法。",
+          "tourOrder": 1
+        },
+        {
+          "title": "快速上手兩步驟",
+          "lineRange": [
+            34,
+            43
+          ],
+          "explanation": "上手只需兩步：執行 `/setup-pstack` 選擇推理預算與模型，然後在需要嚴謹度的任務使用 `/poteto-mode`。這段也寫明預設模型配置（程式碼與判斷交給 opus 5.5 xhigh、review panel 為 fable / opus / gemini 三家），並指向 guide 與 `/poteto-help`。",
+          "tourOrder": 1
+        },
+        {
+          "title": "poteto-mode 與二十二個 playbooks",
+          "lineRange": [
+            45,
+            107
+          ],
+          "explanation": "說明 `/poteto-mode` 的運作：比對任務到 playbook、把步驟逐字複製進 todo list、依步驟呼叫其他 skills。折疊表格列出 22 個 playbook 及其用途，其中 `opening-a-pr` 會在其他 playbook 結尾被呼叫。另外提到可用 option+enter 讓它成為 custom mode 跨回合常駐，以及搭配 `/loop` 長時間執行。",
+          "tourOrder": 1
+        },
+        {
+          "title": "Skills 一覽與範例",
+          "lineRange": [
+            109,
+            213
+          ],
+          "explanation": "列出所有可直接呼叫的 skills（如 `/how`、`/why`、`/architect`、`/arena`、`/swarm`、`/interrogate`、`/statechart` 等）與使用時機，接著給出一組實際 prompt 範例。重點在於大多數 skill 由 poteto-mode 自動路由觸發，這張表是給想直接使用的人參考。",
+          "tourOrder": 1
+        },
+        {
+          "title": "Subagents 說明",
+          "lineRange": [
+            215,
+            223
+          ],
+          "explanation": "說明 `poteto-agent` 是 run 期間委派的 subagent 包裝，啟動前會完整讀取 poteto-mode 的 SKILL.md；若改用 `generalPurpose` 會跳過這次讀取而「drift」。也介紹唯讀的 Comment Sicko 評論審查 agent，通常透過 `/no-comments` 使用。",
+          "tourOrder": 1
+        },
+        {
+          "title": "二十四條原則",
+          "lineRange": [
+            225,
+            259
+          ],
+          "explanation": "二十四個短 skill，每個對應一條工程原則，分為 core、architecture、verification、delegation、meta 五組。poteto-mode 內嵌索引並在任務開始時讀取，獨立檔案則讓其他 skill 能以名稱引用某條原則。",
+          "tourOrder": 1
+        },
+        {
+          "title": "未隨附項目、客製化與自動化",
+          "lineRange": [
+            261,
+            293
+          ],
+          "explanation": "說明哪些被引用但不在此 plugin 中（如 `/deslop`、`control-cli`、`control-ui` 在 `cursor-team-kit`），以及作者不提供 planning skill 的理由（「the best spec is code」）。後段介紹 `/automate-me` 產生個人 mode、`/setup-pstack` 的模型覆寫機制，以及僅限 Cursor 的 benny 自動化套件。",
+          "tourOrder": 1
+        }
+      ]
+    },
+    ".cursor-plugin/plugin.json": {
+      "overview": "Cursor 專用的 plugin manifest，宣告 pstack 的名稱、版本、作者、logo、分類與標籤，並指出 skills 與 agents 所在目錄。它屬於導覽第 2 步「Plugin 清單與安裝設定」，是 Cursor 載入 pstack 時實際讀取的設定。版本號也被 `poteto-agent` 用來在多份安裝副本中挑選最新者。",
+      "sections": [
+        {
+          "title": "基本中繼資料",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "定義 `name`、`displayName`、`version`、`description`、作者、首頁、repository、授權與 `logo`。`version`（0.15.51）不只是標示用途：`agents/poteto-agent.md` 在找不到路徑時會比較各份 `.cursor-plugin/plugin.json` 的 version 來選用最新副本。",
+          "tourOrder": 2
+        },
+        {
+          "title": "搜尋用關鍵字與分類",
+          "lineRange": [
+            13,
+            28
+          ],
+          "explanation": "`keywords`、`category` 與 `tags` 供 Cursor 的 plugin 市集搜尋與分類使用，內容反映 pstack 的主題：workflow、principles、review、subagents 等。",
+          "tourOrder": 2
+        },
+        {
+          "title": "Skills 與 agents 路徑",
+          "lineRange": [
+            29,
+            31
+          ],
+          "explanation": "`skills` 與 `agents` 兩個欄位告訴 Cursor 到 `./skills/` 與 `./agents/` 目錄載入 skill 與 subagent 定義。這是與根目錄 `plugin.json` 最主要的差異：這份 manifest 才真正把內容接上 Cursor。",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "plugin.json": {
+      "overview": "根目錄的通用 plugin manifest，遵循 `agent-plugins.org` 的 1.0.0 JSON schema。內容與 `.cursor-plugin/plugin.json` 的中繼資料一致（相同 name、version、description），但不包含 logo、分類或 skills/agents 路徑。屬於導覽第 2 步，代表以平台中立格式描述同一個 plugin。",
+      "sections": [
+        {
+          "title": "Schema 宣告與中繼資料",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "`$schema` 指向 agent-plugins.org 的 plugin schema，讓編輯器與工具能驗證欄位。其餘欄位（name、version 0.15.51、description、author、homepage、repository、license）與 Cursor manifest 保持一致；兩份檔案的版本必須一起更新，否則會出現不一致。",
+          "tourOrder": 2
+        },
+        {
+          "title": "關鍵字",
+          "lineRange": [
+            12,
+            21
+          ],
+          "explanation": "僅保留 `keywords` 陣列，沒有 Cursor 特有的 `category`、`tags`、`logo`，也沒有 skills/agents 目錄設定，顯示這份檔案只負責描述性資訊。",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "skills/setup-pstack/SKILL.md": {
+      "overview": "`/setup-pstack` skill 的指令文件：偵測使用者可用的模型、詢問推理預算，並寫出一份 always-applied 規則 `~/.cursor/rules/pstack-models.mdc`，為每個角色（feature、bug-fix、arena runners 等）指定模型。它是導覽第 2 步的重點，也是 README「get started」的第一步；其他 skill 都讀這份規則，缺少時回退到預設值。",
+      "sections": [
+        {
+          "title": "Frontmatter 與目標",
+          "lineRange": [
+            1,
+            8
+          ],
+          "explanation": "Frontmatter 宣告 skill 名稱與觸發描述（`/setup-pstack`、「configure pstack models」等）。正文一句話點明唯一產出：寫入 `~/.cursor/rules/pstack-models.mdc`。",
+          "tourOrder": 2
+        },
+        {
+          "title": "步驟 1：偵測可用模型",
+          "lineRange": [
+            12,
+            14
+          ],
+          "explanation": "以「可傳給 `Task` subagent 的 model slug」作為可靠來源，必要時請使用者貼上。關鍵約束是「Never write a real slug you have not confirmed is available」，避免寫出無效設定；`inherit-parent` 與 `auto` 則是永遠有效的別名。",
+          "tourOrder": 2
+        },
+        {
+          "title": "步驟 2：載入現況與遷移舊預設",
+          "lineRange": [
+            16,
+            28
+          ],
+          "explanation": "若規則已存在就讀取其 `# budget` 與角色值，並清除已退役角色。大量篇幅在處理版本遷移：透過 `# defaults: 3`、`# defaults: 2` 標記判斷規則出自哪一版 setup，只替換可辨識的舊預設值（如舊 Gemini 型號、`grok-*`），其餘視為使用者選擇並保留。這是用標記行把遷移規則編碼進資料的作法。",
+          "tourOrder": 2
+        },
+        {
+          "title": "步驟 3：預算對應與確認",
+          "lineRange": [
+            30,
+            40
+          ],
+          "explanation": "提供 large / medium / small 三種預算，分別把每個角色的 effort 維持、降一級、降兩級（階梯 xhigh > high > medium > low），且任何角色不得超過 xhigh。文中具體說明 effort token 的位置規則（最後一個 token，或 `fast` 前一個）以及 Opus 一律用 `-fast`、Gemini 無 fast 版本等細節。panel 角色的值是清單，清單長度決定並行 subagent 數量。",
+          "tourOrder": 2
+        },
+        {
+          "title": "步驟 4–5：驗證並寫出規則",
+          "lineRange": [
+            42,
+            68
+          ],
+          "explanation": "每個寫入的真實 slug 必須在偵測集合中且不高於 xhigh。寫檔時整份覆寫以確保重跑具冪等性（idempotent），並附上規則範本：frontmatter `alwaysApply: true`、`# defaults: 3`、`# budget` 行，以及每個角色一行的預設模型。",
+          "tourOrder": 2
+        },
+        {
+          "title": "步驟 6–8：收尾與可選建議",
+          "lineRange": [
+            70,
+            80
+          ],
+          "explanation": "告知使用者規則在新 session 生效，接著各提議一次產生專案本地的驗證 skill（`/create-verification-skill`）與形式化驗證 skill（`/create-formal-verification-skill`），被拒絕就不再勉強。",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "docs/harness/claude-code.md": {
+      "overview": "Claude Code 適配層文件。pstack 的 skills 以 Cursor 的名稱撰寫，這份文件提供對照表，讓在 Claude Code 執行時把 Cursor 的工具、subagent 欄位、模型 slug、路徑轉換成 Claude Code 對應物。屬於導覽第 2 步，README 明確指向它作為「claude code adapter」。",
+      "sections": [
+        {
+          "title": "使用方式",
+          "lineRange": [
+            1,
+            3
+          ],
+          "explanation": "說明在 Claude Code 中每個 session 讀一次此檔，再用下方表格對應每個 Cursor 名稱。核心原則是：沒有對應列的欄位就丟棄並說明，絕不傳入工具 schema 會拒絕的欄位或值。",
+          "tourOrder": 2
+        },
+        {
+          "title": "工具對照",
+          "lineRange": [
+            5,
+            13
+          ],
+          "explanation": "`Task` 對應 `Agent`、`AskQuestion` 對應 `AskUserQuestion` 等。值得注意的是執行其他 pstack skill 時要直接 `Read` 其 SKILL.md，因為 `Skill` 工具會拒絕大多數 pstack skill。",
+          "tourOrder": 2
+        },
+        {
+          "title": "Subagent 欄位對照",
+          "lineRange": [
+            15,
+            29
+          ],
+          "explanation": "把 Cursor 的 subagent 參數翻譯成 Claude Code 版本，例如 `readonly: true` 對應 `Explore`、`environment: \"cloud\"` 對應 `isolation: \"worktree\"`、`resume` 改為新開 agent 並貼上先前結果。特別提醒 `poteto-agent` 檔案中的 `model:` 是 Cursor slug，每次 spawn 都必須明確傳入對應的 `model` 與 `effort`，避免無效 slug 送到 API。",
+          "tourOrder": 2
+        },
+        {
+          "title": "模型對照",
+          "lineRange": [
+            31,
+            39
+          ],
+          "explanation": "將 `claude-<family>-<version>-<effort>[-fast]` 拆成 `model` 與 `effort` 兩個參數並捨棄 `-fast`；非 Claude 的 slug（如 gemini）則省略 `model` 改用 session 模型。模型規則檔改放在 `~/.claude/rules/pstack-models.md`。",
+          "tourOrder": 2
+        },
+        {
+          "title": "setup-pstack 的調整",
+          "lineRange": [
+            41,
+            47
+          ],
+          "explanation": "說明在 Claude Code 中執行 setup-pstack 的差異：從 `Agent` 工具 schema 偵測模型、以 `<model> <effort>` 格式書寫（讓預算步驟照常運作），並寫入無 frontmatter 的 `.md` 規則檔。",
+          "tourOrder": 2
+        },
+        {
+          "title": "路徑對照",
+          "lineRange": [
+            49,
+            57
+          ],
+          "explanation": "對應 skills、plugins、rules 與 transcripts 的目錄位置。其中 transcript 的 slug 規則（把 `/` 與 `.` 換成 `-`）是讓 `/recall` 等 skill 能找到對話紀錄的關鍵細節。",
+          "tourOrder": 2
+        },
+        {
+          "title": "Cursor 專屬功能",
+          "lineRange": [
+            59,
+            68
+          ],
+          "explanation": "Automations、Bugbot、cloud agents 在 Claude Code 中不存在。規定遇到時只輸出一行 `Skipped in Claude Code: <step>. <reason>.` 然後繼續，不停下、不詢問、不重試；若後續步驟依賴其產物則留下佔位符。內建 PR 工具則以 `gh pr create` 等 forge 指令取代，不算跳過。",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "docs/guide/README.md": {
+      "overview": "pstack 使用指南的目錄頁，列出十個章節構成的學習路線：從安裝、使用 `/poteto-mode`、理解程式碼、設計、建構、驗證出貨、夜間執行，到原則與客製化。它是導覽第 3 步的主角，核心訊息是「給 agent 目標與檢查方式，不要微管理」。",
+      "sections": [
+        {
+          "title": "指南理念與章節目錄",
+          "lineRange": [
+            1,
+            18
+          ],
+          "explanation": "開頭說明 pstack 的最佳用法是停止微管理：描述想要什麼與如何判斷完成，讓 `/poteto-mode` 挑選 playbook。接著以編號清單列出十個章節，每項一句話說明學到什麼，並建議第一次依序閱讀。",
+          "tourOrder": 3
+        },
+        {
+          "title": "卡住時：/poteto-help",
+          "lineRange": [
+            20,
+            26
+          ],
+          "explanation": "介紹 `/poteto-help` 作為求助入口，它回答問題並給出可送出的 prompt，但不會自行開始工作，理由是 pstack run 會消耗真實 token，由使用者決定何時送出。",
+          "tourOrder": 3
+        },
+        {
+          "title": "只記一件事",
+          "lineRange": [
+            28,
+            38
+          ],
+          "explanation": "以一個 bug 修正 prompt 示範：只要包含目標與可檢查的結果（如「repro first」），poteto-mode 就能自動匹配 Bug fix playbook，不需要指名 playbook 或列出 skills。最後連到第一章。",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "skills/poteto-mode/SKILL.md": {
+      "overview": "pstack 的核心 skill：定義 poteto 風格的 agent 工作方式，包括不可妥協的觸發規則、內嵌的 24 條原則索引、自主權邊界、subagent 與模型選擇規則、回覆寫作風格，以及 22 個 playbook 的路由。它是導覽第 4 步的中心，所有 `poteto-agent` 委派者在工作前都必須完整讀取此檔。",
+      "sections": [
+        {
+          "title": "Frontmatter 與路徑約定",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "`disable-model-invocation: true` 表示這個 skill 只能由使用者以 `/poteto-mode` 明確觸發，模型不會自行載入。第 11 行規定把本檔絕對路徑放進每個 `poteto-agent` prompt，因為打包的 skills 以相對路徑 `../<name>/SKILL.md` 定位。",
+          "tourOrder": 4
+        },
+        {
+          "title": "Non-negotiables 觸發規則",
+          "lineRange": [
+            13,
+            29
+          ],
+          "explanation": "一串「情境 → 動作」的規則：首則訊息要重述目標與最小改動、啟動任何 agent 時 kickoff 第一行必須是讀取 `worker.md`、可透過執行解決的分歧就做 prototype、跨函式邊界用 architect、扇出用 swarm 等。要求回覆中點名影響決策的原則，且只能引用本 session 真正讀過的原則 leaf skill，以防空泛引用。",
+          "tourOrder": 4
+        },
+        {
+          "title": "內嵌原則索引",
+          "lineRange": [
+            31,
+            72
+          ],
+          "explanation": "24 條原則依 Core、Architecture、Verification、Delegation、Meta 分組，每條附上「何時適用」與一句規則。設計上這只是索引：套用任何原則前必須讀完對應的 `principle-<title>` leaf skill，並說明了從標題推導 skill 名稱的 kebab-case 規則（及 sequence-verifiable-units 這個例外）。",
+          "tourOrder": 4
+        },
+        {
+          "title": "Autonomy 自主權",
+          "lineRange": [
+            74,
+            82
+          ],
+          "explanation": "可逆工作直接做（含使用 MCP 工具、更新 ticket），不可逆操作（force-push 共享分支、部署、刪資料、對客戶發訊息）一律暫停。另明確要求坦率：被問到是否該做時可以說不，「candor over sycophancy」。",
+          "tourOrder": 4
+        },
+        {
+          "title": "Subagents 與模型選擇",
+          "lineRange": [
+            84,
+            100
+          ],
+          "explanation": "規定 playbook 步驟中直接 spawn 的 subagent 一律用 `poteto-agent`，並列出每次 `Task` 的預設（背景執行、檔案指標而非內嵌上下文、每角色明確模型）。模型由 `/setup-pstack` 寫的規則覆寫，Fable 5.2 只在使用者指名或 Opus 兩次失敗時才用，且任何角色不得超過 xhigh。最後強調主 agent 對所有 subagent 成果負責，並預設用全新 subagent 處理修正與重試。",
+          "tourOrder": 4
+        },
+        {
+          "title": "回覆寫作規範",
+          "lineRange": [
+            102,
+            104
+          ],
+          "explanation": "要求簡短陳述句、不用長破折號與冒號連接、先寫對使用者的影響，每個主張附證據或標記（measured / inferred / guess），且不把自己能跑的檢查丟給人類。",
+          "tourOrder": 4
+        },
+        {
+          "title": "Playbook 路由",
+          "lineRange": [
+            106,
+            110
+          ],
+          "explanation": "把任務匹配到 `playbooks/<title>.md`，先把步驟複製進 todolist 工具；找不到合適 playbook 或屬大型無人值守工作時改走 figure-it-out skill。最後一行列出全部 22 個 playbook 名稱。",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "skills/poteto-mode/worker.md": {
+      "overview": "所有被 poteto-mode 啟動的 agent（Task subagent 或 Project worker）第一個要讀的規則檔。因為操作者的規則存在只有 slash command 才會載入的 skill 中，這份短檔是把規則傳遞給下游 agent 的唯一管道。屬於導覽第 4 步，與 SKILL.md 的 Non-negotiables 互相呼應。",
+      "sections": [
+        {
+          "title": "身分與規則效力",
+          "lineRange": [
+            1,
+            1
+          ],
+          "explanation": "定義「operator」是整個 run 服務的真人，而非撰寫 kickoff 的 agent。這些規則在每個任務中都成立，只有 kickoff 明確寫出要覆寫時才例外，避免中間層 agent 無意間稀釋規則。",
+          "tourOrder": 4
+        },
+        {
+          "title": "傳遞、品質門檻與自主行為",
+          "lineRange": [
+            3,
+            7
+          ],
+          "explanation": "規定自己再啟動 agent 時也必須把讀 `worker.md` 放在 kickoff 第一行，讓規則遞迴傳播。kickoff 的門檻就是全部門檻，不得自行加碼檢查；沒有門檻時則以「不比 base 差且通過自身測試」為準。不可向人提問，只在部署、刪資料、force-push 或對外發訊時停下。",
+          "tourOrder": 4
+        },
+        {
+          "title": "PR 格式規範",
+          "lineRange": [
+            8,
+            11
+          ],
+          "explanation": "PR 一律以 ready 狀態開啟、標題用 `type(scope): subject`，內文不超過 40 行並依固定順序使用 `Why`、`What changed`、`Scope`、`Tradeoffs`、`Blast Radius`、`Verification` 標題。冗長證據放到檔案或 PR comment 再連結，與 `playbooks/opening-a-pr.md` 一致。",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "agents/poteto-agent.md": {
+      "overview": "pstack 隨附的 subagent 定義 `poteto-agent`，是 poteto-mode run 期間委派工作用的包裝。它的唯一核心職責是在工作前完整讀取 poteto-mode 的 SKILL.md（含原則索引），確保委派者沿用同一套工作風格。屬於導覽第 4 步。",
+      "sections": [
+        {
+          "title": "Frontmatter",
+          "lineRange": [
+            1,
+            6
+          ],
+          "explanation": "`description` 說明它用於委派而非執行 poteto-mode 本身，且每個新任務應開新的 agent。`is_background: true` 讓它在背景執行，`model` 預設為 `claude-opus-5-5-xhigh-fast`；在 Claude Code 中這個 Cursor slug 必須由呼叫端以 `model`/`effort` 覆寫。",
+          "tourOrder": 4
+        },
+        {
+          "title": "委派者行為指示",
+          "lineRange": [
+            8,
+            10
+          ],
+          "explanation": "說明自己是委派者，playbook 與 todo list 歸主對話所有。若父 agent 沒給路徑，就在 `~/.cursor/plugins/` 搜尋 `skills/poteto-mode/SKILL.md`，多份時以 `.cursor-plugin/plugin.json` 中 version 最高者為準；找不到則停下回報。這段處理了 skill catalog 隱藏 poteto-mode（因 `disable-model-invocation`）導致誤判未安裝的陷阱。",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "skills/poteto-mode/playbooks/feature.md": {
+      "overview": "Feature playbook：建構新功能或改變行為時的步驟清單。主 agent 擁有設計並負責規劃、審查、驗證，程式撰寫交給 subagent。屬於導覽第 5 步「情境 Playbooks」，展示 poteto-mode 如何把原則（model-the-domain、separate-before-serializing-shared-state、sequence-verifiable-units）落實為具體步驟。",
+      "sections": [
+        {
+          "title": "角色定位",
+          "lineRange": [
+            1,
+            3
+          ],
+          "explanation": "開宗明義：你擁有設計，負責 plan、review、verify，實作委派出去但保持主導。",
+          "tourOrder": 5
+        },
+        {
+          "title": "步驟 1–3：追蹤、架構與吞吐檢查點",
+          "lineRange": [
+            5,
+            11
+          ],
+          "explanation": "先追蹤受影響子系統、用 architect 決定形狀，再把「throughput checkpoint」寫成四個 todo：阻塞性前置步驟、可獨立的工作流、共享可變狀態、最小安全拆分。即使某維度不適用也要保留並寫 `n/a: <reason>`，強迫明確思考而非默默略過。",
+          "tourOrder": 5
+        },
+        {
+          "title": "步驟 4：委派實作",
+          "lineRange": [
+            12,
+            12
+          ],
+          "explanation": "委派時必須給明確範圍：檔案路徑、具名的資料形狀與組織結構（state machine 優於散落的 boolean、table/registry 優於分支），以及成功條件。當實作有多種合理形狀時強制走 arena skill，且明說 Laziness Protocol 不能用來跳過，因為收益在於審查分離而非省行數。",
+          "tourOrder": 5
+        },
+        {
+          "title": "步驟 5–8：驗證、提交與開 PR",
+          "lineRange": [
+            13,
+            18
+          ],
+          "explanation": "在正確的介面上驗證，「inconclusive」或錯誤介面不算通過。接著 rebase 成小而有序的 commit（依 sequence-verifiable-units），設計有爭議時先 interrogate，最後執行 Opening a PR。",
+          "tourOrder": 5
+        },
+        {
+          "title": "扇出原則與回覆格式",
+          "lineRange": [
+            19,
+            21
+          ],
+          "explanation": "程式耦合的工作交給單一 owner 並內含檢查點，由 owner 在阻塞階段後自行扇出；父層扇出只用於產生獨立產物的切片。回覆需包含建了什麼、選擇與理由、檢查點與待決事項。",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "skills/poteto-mode/playbooks/bug-fix.md": {
+      "overview": "Bug fix playbook：重現缺陷、找出根因並以執行期證據修正。強調科學方法：每一行出貨的程式碼都要能追溯到 runtime 證據。屬於導覽第 5 步，具體體現 fix-root-causes 與 sequence-verifiable-units 原則。",
+      "sections": [
+        {
+          "title": "角色與科學方法",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "主 agent 負責規劃、審查、驗證，調查與修正委派給 subagent。「可能有幫助」的雙重保險只是假設，不得出貨；證據推翻假設時要回退它所引發的改動，只出貨證據支持的最小變更。",
+          "tourOrder": 5
+        },
+        {
+          "title": "步驟 1–2：重現與二分搜尋根因",
+          "lineRange": [
+            7,
+            8
+          ],
+          "explanation": "要求自己透過 control skill 在對應介面上重現，即使除錯協議說要請使用者重現也一樣；只有在說明具體原因後才能請使用者協助。接著以假設集合進行二分搜尋，每輪選擇能排除最多問題空間的切分並取得 runtime 證據，必要時加 instrumentation，且在設計修正前先確認存活的機制。",
+          "tourOrder": 5
+        },
+        {
+          "title": "步驟 3–4：規劃修正與驗證",
+          "lineRange": [
+            9,
+            10
+          ],
+          "explanation": "跨函式邊界的修正先跑 architect，再以 bug-fix 模型委派實作。驗證必須在同一介面上讓原本的 repro 通過；並提醒單元測試只能證明分支行為，不能證明 bug 不存在。",
+          "tourOrder": 5
+        },
+        {
+          "title": "步驟 5–6：提交順序與 PR",
+          "lineRange": [
+            11,
+            15
+          ],
+          "explanation": "commit 要讓失敗的 repro 先於修正進入 git 歷史，便宜的本地測試路徑就用 tdd skill，昂貴時可略過。最後執行 Opening a PR，回覆需逐字貼上先失敗後通過的 repro 輸出。",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "skills/poteto-mode/playbooks/opening-a-pr.md": {
+      "overview": "Opening a PR playbook：所有其他 playbook 結尾都會呼叫的收尾流程，規範 worktree、commit 切分、PR 標題與內文格式以及開啟方式。屬於導覽第 5 步，內容與 `worker.md` 的 PR 規則一致。",
+      "sections": [
+        {
+          "title": "定位與前置準備",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "說明它在每個 playbook 結尾被呼叫。要求從 trunk 開 git worktree、排除無關工作、rebase 成小而可落地的 commit，並在 commit 前對 diff 執行 `cursor-team-kit` 的 `/deslop`。",
+          "tourOrder": 5
+        },
+        {
+          "title": "標題與內文格式",
+          "lineRange": [
+            7,
+            7
+          ],
+          "explanation": "標題採 Conventional Commits 的 `type(scope): subject`，並盡量點名承載變更的真實 symbol。內文是 40 行內的「一分鐘簡報」，固定順序的 `##` 標題中，`Tradeoffs` 只寫審查者會問到的被否決方案。",
+          "tourOrder": 5
+        },
+        {
+          "title": "堆疊與開啟方式",
+          "lineRange": [
+            9,
+            9
+          ],
+          "explanation": "後續工作依 base branch 堆疊。PR 一律以 ready（`draft: false`）開啟，沒有內建 PR 工具時用不帶 `--draft` 的 `gh pr create` 或 Origin CLI。最後明說開 PR 不會自動啟動 babysit，兩者是分開的流程。",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "docs/guide/08-principles.md": {
+      "overview": "使用指南第 8 章，說明 pstack 內建的 24 條工程原則（每條都是獨立的 skill）該如何使用。重點不是讓使用者呼叫原則，而是用原則的「名稱」當作精準的轉向指令，因為 `/poteto-mode` 在每個多步驟任務開頭都已讀過原則索引。這份文件是導覽第 6 步「工程原則技能」的入口，後面三個 principle SKILL.md 都是這裡列出的條目。",
+      "sections": [
+        {
+          "title": "原則的定位與用法",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "開宗明義：pstack 把 24 條原則各自包成 skill，`/poteto-mode` 會在多步驟任務開頭讀取索引、套用被觸發的原則，並在回覆中點名每條原則改變了哪個決策。關鍵設計是「你不呼叫原則，你用它的名稱來 steer」，因為名稱指向 agent 已讀過的完整規則，一個短語比一段指示更精準。",
+          "tourOrder": 6
+        },
+        {
+          "title": "實際 steering 範例",
+          "lineRange": [
+            7,
+            27
+          ],
+          "explanation": "三個 `text` 範例分別示範 Subtract Before You Add、Prove It Works、Separate Before Serializing Shared State 如何在具體情境中導正 agent：先刪除過時 adapter、跑真實流程而非只看 build、給每個平行嘗試自己的 worktree。第 27 行補上一條驗收條件：agent 必須說明規則改變了哪個決策，只引用名稱卻沒有對應決策，代表規則沒有真正被套用。",
+          "tourOrder": 6
+        },
+        {
+          "title": "核心原則（how much to build）",
+          "lineRange": [
+            29,
+            42
+          ],
+          "explanation": "列出 10 條核心原則，決定要建多少、何時重新思考設計，例如 Laziness Protocol 偏好刪除與最小變更、Foundational Thinking 先定資料結構、Exhaust the Design Space 在無前例時做兩三個競爭原型。Build the Lever 的描述特別長，強調把重複的手動步驟寫成腳本或 skill，讓 agent 只處理需要判斷的部分。每個條目都以相對連結指向 `skills/principle-*/SKILL.md`。",
+          "tourOrder": 6
+        },
+        {
+          "title": "架構原則",
+          "lineRange": [
+            44,
+            51
+          ],
+          "explanation": "六條架構原則決定 state、驗證與相容性放在哪裡：Model the Domain、Boundary Discipline（在邊界驗證、內部信任型別）、Type System Discipline（讓非法狀態無法表示）、Make Operations Idempotent、Migrate Callers Then Delete Legacy APIs，以及 Separate Before Serializing Shared State。這組原則偏向程式結構層面的決策。",
+          "tourOrder": 6
+        },
+        {
+          "title": "驗證原則",
+          "lineRange": [
+            53,
+            59
+          ],
+          "explanation": "定義什麼算是「證明」：Prove It Works 驗證真實產物、Fix Root Causes 先重現再追根因、Sequence Work into Verifiable Units 每個小單元以檢查收尾。Explain the Number 另外連到 `/benchmark-checklist` skill，把原則轉成七個需用真實執行結果回答的問題。本導覽步驟深入的三個 SKILL.md 都屬於這一組。",
+          "tourOrder": 6
+        },
+        {
+          "title": "委派、meta 原則與收尾",
+          "lineRange": [
+            61,
+            72
+          ],
+          "explanation": "委派原則（Guard the Context Window、Never Block on the Human）處理平行工作與 subagent；唯一的 meta 原則 Encode Lessons in Structure 把重複兩次的建議變成 lint、檢查或腳本，並連到 `/correct` skill。結尾建議不要背誦清單，而是在 agent 犯錯時回頭查，讓詞彙自然記住，最後連到第 9 章 Make it yours。",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "skills/principle-sequence-verifiable-units/SKILL.md": {
+      "overview": "Sequence Work into Verifiable Units 原則的 skill 定義，屬於驗證類原則。它規範多步驟工作（sweep、migration、一連串相似編輯）要拆成小單元，每個單元結束時都處於可檢查的狀態，並且決定 commit 與 PR 的交付順序要能自我證明。導覽第 6 步以它作為原則 skill 結構的範例之一。",
+      "sections": [
+        {
+          "title": "Frontmatter 與觸發時機",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "YAML frontmatter 中的 `description` 寫明何時套用：多步驟工作，以及堆疊 commit 和 PR 的方式。`disable-model-invocation: true` 表示模型不會自動觸發這個 skill；所有 principle skill 都這樣設定，因為它們是由 poteto-mode 讀取索引後套用，或由使用者以名稱 steer。",
+          "tourOrder": 6
+        },
+        {
+          "title": "單元化與交付順序",
+          "lineRange": [
+            7,
+            13
+          ],
+          "explanation": "規則本體只有三段：每個單元是一個「bracket」，從已知良好狀態出發、做一個變更、跑檢查，綠燈才前進；即使編輯是由工具完成也要逐單元檢查。交付順序要能證明工作本身：先失敗的測試再修正、先刪減再重塑、先 baseline 再 treatment，而且每個 commit 都能獨立成立。",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "skills/principle-prove-it-works/SKILL.md": {
+      "overview": "Prove It Works 原則的 skill 定義，是 pstack 驗證理念的核心：完成任務後、宣告完成前，必須直接檢查真實產物，而不是依賴代理指標。它與 create-verification-skill、show-me-your-work 等 skill 互相呼應，並在導覽第 6 步作為原則範例出現。",
+      "sections": [
+        {
+          "title": "Frontmatter 與觸發時機",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "`description` 指定在完成任務後、宣告 done 之前套用，並列出要檢查的對象：執行功能、讀取實際值、檢視 diff，而不是 proxy、自我回報或「能編譯」。同樣設定 `disable-model-invocation: true`，由 poteto-mode 或使用者點名來啟用。",
+          "tourOrder": 6
+        },
+        {
+          "title": "驗證真實產物與腳本化",
+          "lineRange": [
+            7,
+            11
+          ],
+          "explanation": "明確列出不算數的 proxy：檔案 mtime、自我回報、快取輸出、「it compiles」。一個值得注意的提示是：檢查失敗時，先懷疑觀察方法，再懷疑系統本身。第二段要求盡量把檢查寫成可重跑的確定性腳本，輸出留在人看得到的地方，只有在需要可稽核的軌跡時才 commit，這與 Build the Lever 原則一致。",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "skills/principle-fix-root-causes/SKILL.md": {
+      "overview": "Fix Root Causes 原則的 skill 定義，用於除錯情境。它要求把症狀追溯到系統第一個出錯的地方並在那裡修正，並給出判斷 guard 是否算真正修正的標準。導覽第 6 步把它列為驗證類原則的代表，bug-fix playbook 也會依賴這條規則。",
+      "sections": [
+        {
+          "title": "Frontmatter 與根因定義",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "frontmatter 說明在 debugging 時套用，並預告核心判準：只有當 guard 處理的 state 是合法的，guard 才算修正。正文第 9 行定義 root cause 為「系統第一次做了不該做的事，或沒處理該處理的狀態」的位置，強調修的是 fault 而非症狀浮現處。",
+          "tourOrder": 6
+        },
+        {
+          "title": "四條操作規則",
+          "lineRange": [
+            11,
+            14
+          ],
+          "explanation": "先重現，連續追問「為什麼」直到答案是程式中的錯誤決策，卡住時加 instrument 讀實際狀態。接著判斷觸發狀態是否合法：合法就在出錯處處理，不合法則在該處加檢查只是掩蓋 bug，並點名 guard、retry、吞掉的錯誤、clamp 值、丟棄 state 是常見的掩蓋手法。最後兩條要求修整個 pattern 而非單一實例，並在深挖之後提出一個便宜、常駐的訊號，讓下次一眼就能看出問題。",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "skills/architect/SKILL.md": {
+      "overview": "`/architect` skill：在寫程式之前先勾勒型別、函式簽名與模組結構，並在實作過程中持續參與。它是導覽第 7 步介紹的可組合工作流程 skill 之一，內容極短，主要把 Foundational Thinking 與 Minimize Reader Load 等原則濃縮成設計前的固定動作。",
+      "sections": [
+        {
+          "title": "Frontmatter 與觸發詞",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "`description` 列出觸發方式：`/architect`、「architect this」、「design this」，或任何直接寫 code 會鎖死錯誤形狀的非 trivial 工作。`disable-model-invocation: true` 讓它只在被明確呼叫時執行。",
+          "tourOrder": 7
+        },
+        {
+          "title": "兩種形狀擇一與升級到 arena",
+          "lineRange": [
+            7,
+            11
+          ],
+          "explanation": "流程是：先追蹤變更會碰到的每個系統，再畫出兩種不同的形狀（型別、簽名、模組邊界），挑出每份 state 只有一個 owner、每個任務只有一種做法、呼叫端需要知道最少的那個。若 workaround 反覆出現就重新設計而非打補丁。面對大型或有爭議的設計時，改用 **arena** skill，而不是自己一個人 sketch，這顯示 skill 之間的組合關係。",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "skills/swarm/SKILL.md": {
+      "overview": "`/swarm` skill：把工作 fan out 給 N 個平行 worker，等它們完成後彙整成一份報告。它把平行 coverage、race、gauntlet 與探索性工作標準化成四個階段（Frame、Fan out、Aggregate、Report）。在導覽第 7 步中，它示範 pstack 如何把 subagent 委派流程寫成可組合的 skill。",
+      "sections": [
+        {
+          "title": "Frontmatter 與階段待辦",
+          "lineRange": [
+            1,
+            16
+          ],
+          "explanation": "frontmatter 描述用途與觸發詞（`/swarm`、parallel coverage、races 等）。Start 段要求在啟動任何 worker 之前，先開一個 todolist，每個 phase 一項。用待辦清單固定流程，可以避免 agent 跳過彙整或報告階段。",
+          "tourOrder": 7
+        },
+        {
+          "title": "Phase A：定義框架",
+          "lineRange": [
+            18,
+            23
+          ],
+          "explanation": "先寫下 done predicate 與要回傳的產物，再選擇形狀：切分 slice、讓 N 個 worker 以相同 brief 競賽，或兩者混合；競賽時要事先宣告 `first pass`、`rank all` 或 `best-of` 選擇規則。worker 模型從 `~/.cursor/rules/pstack-models.mdc` 的 `swarm workers` 行讀取，並定義了缺漏或被拒絕時的 fallback 規則。第 4 點要求寫入型 worker 各有獨立輸出，量測型 brief 必須指定確切 SHA 與方法，讓結果可比較。",
+          "tourOrder": 7
+        },
+        {
+          "title": "Phase B：Fan out",
+          "lineRange": [
+            25,
+            33
+          ],
+          "explanation": "在同一則訊息中一次 spawn 全部 worker，參數為 `subagent_type: generalPurpose`、`environment: \"cloud\"`、`run_in_background: true`；只有需要存取使用者電腦時才用 `local`，非預設分支則傳 `cloud_base_branch`。每份 brief 必須能獨立閱讀，包含目標、範圍、驗證方式與回報格式，結果使用 `PASS`、`ISSUES`、`BLOCKED` 三種狀態，且 `ISSUES` 要列出所有能證明的問題。有 worker 掉線時以 N-1 繼續並記錄。",
+          "tourOrder": 7
+        },
+        {
+          "title": "Phase C/D：彙整與報告",
+          "lineRange": [
+            35,
+            41
+          ],
+          "explanation": "彙整時丟棄沒有記錄 brief 指定 SHA 與方法的結果，重新 spawn 一次，第二次仍失敗就記為 gap，而 gap 不算通過。coverage 模式要求每個 slice 都有結果，race 模式則套用事先宣告的選擇規則，且禁止貼上 worker 原始輸出。最後產出一份 in-chat 報告，包含結果表、問題一行摘要、gap 與掉線，以及使用的 race 規則。",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "skills/unslop/SKILL.md": {
+      "overview": "`/unslop` skill：移除文字中的 AI 寫作痕跡。它是一份編號規則清單，其他 skill（例如 show-me-your-work 的決策紀錄）會引用它來規範輸出文字。導覽第 7 步把它當作可組合 skill 的例子：一個小而專注的規則集，被多處重用。",
+      "sections": [
+        {
+          "title": "Frontmatter 與編輯目標",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "frontmatter 只寫一句「Cut AI tells from any writing.」。正文要求掃描下列 pattern 後改寫，保留原意與語氣。第 11 行是重要的設計決策：規則編號是穩定 id，供其他 skill 引用，刪除規則會留下空號而不重新編號，所以清單從 3 開始且有缺號（如 1、2、4、6、21）。",
+          "tourOrder": 7
+        },
+        {
+          "title": "詞彙與句型規則",
+          "lineRange": [
+            13,
+            20
+          ],
+          "explanation": "這一段針對常見 AI 句型：無資訊量的「-ing」尾巴、模糊歸因、AI 慣用詞清單（delve、pivotal、showcase 等）、用「serves as」取代「is」、「not just X, but Y」、硬湊三項、同一事物換多個名字，以及沒有真實尺度的「from X to Y」。",
+          "tourOrder": 7
+        },
+        {
+          "title": "標點與格式規則",
+          "lineRange": [
+            21,
+            30
+          ],
+          "explanation": "規範標點與排版：禁用 em/en dash 及以括號代替，冒號只放在清單或範例前，不要每個專有名詞都加粗，禁止重述內容的粗體標籤，標題用 sentence case，不用裝飾性 emoji，使用直引號。也包含禁止聊天機器人客套語、讚美開場，以及刪除「in order to」等贅詞。",
+          "tourOrder": 7
+        },
+        {
+          "title": "具體性與語態規則",
+          "lineRange": [
+            31,
+            40
+          ],
+          "explanation": "後段規則強調具體：最多一個 hedge、不要空泛結論、不用 substrate、harness、flywheel 等抽象隱喻名詞、描述機制與數字而非感受。另外要求一句一個概念、主動語態、刪副詞改用更強的動詞、用平實字（use 而非 leverage）、避免比喻與擬人化，以及寫出完整句子、不用箭頭與縮寫。",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "agents/comment-sicko.md": {
+      "overview": "comment-sicko 是一個 agent 定義檔，人設是「痛恨註解」的審查者：掃描指定檔案或對 `main` 的 diff，刪除多餘註解，並把需要靠註解解釋的程式碼標記為 `MUST KILL` 重構目標。導覽第 7 步把它與 architect、swarm、unslop 並列，展示 pstack 如何用帶有強烈人設的 agent 執行單一、範圍明確的任務。",
+      "sections": [
+        {
+          "title": "Frontmatter 與開場",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "frontmatter 只有 `name` 與 `description`，沒有 skill 的 `disable-model-invocation`，因為這是放在 `agents/` 目錄的 subagent 定義。正文規定 spawn 後的第一句輸出，並定義輸入：父層指定的檔案或 diff，沒有時使用對 `main` 的 diff。誇張的語氣是刻意設計，讓 agent 傾向刪除而不是保留。",
+          "tourOrder": 7
+        },
+        {
+          "title": "保留清單（唯一的例外）",
+          "lineRange": [
+            14,
+            22
+          ],
+          "explanation": "只有五類註解可以保留：法律或授權標頭、由外部依賴或協定造成且無法改變的非直覺行為、`// prettier-ignore` 及規則本身有問題的 lint suppression、定義公開 API 契約的 doc comment，以及解釋程式無法表達之限制的 issue 或 RFC 連結。關鍵在第 17 行：自家程式碼中的意外行為不算例外，要刪除註解並把該 symbol 標成 `MUST KILL`，用改名、抽取、型別或重構讓行為不需文字說明。不確定時一律刪除。",
+          "tourOrder": 7
+        },
+        {
+          "title": "Suppression 與辯解型註解",
+          "lineRange": [
+            24,
+            28
+          ],
+          "explanation": "`eslint-disable`、`@ts-ignore` 等 suppression 要查對應規則，若規則確實保護正確性或安全，就刪掉 suppression 並標記 `MUST KILL`。`IMPORTANT`、`do not remove` 這類字樣只是線索，必須讀附近程式碼、追蹤 symbol 或執行 **why** skill 的 `/why` 來驗證，只有今天仍在活路徑上成立的外部 gotcha 才能保留。也明確禁止把註解改寫成較短的辯解。",
+          "tourOrder": 7
+        },
+        {
+          "title": "範圍限制與回報格式",
+          "lineRange": [
+            30,
+            32
+          ],
+          "explanation": "限制 agent 只動註解並指出重構目標，絕不撰寫應用程式碼，也不能捏造 scope 以外的 flag。最後的回報只列出修改的檔案、刪除數量、每個 `MUST KILL` 一行說明，以及略過的項目，讓父 agent 容易彙整。",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "skills/create-verification-skill/SKILL.md": {
+      "overview": "`/create-verification-skill` 是一個「產生 skill 的 skill」：它分析目標 repo，產出專案本地的 `.cursor/skills/verify-<app>/` 驗證 skill，讓之後的 agent 能像使用者一樣啟動並操作應用、擷取證據。這是 Prove It Works 原則的工具化實踐，也是導覽第 8 步「驗證與決策紀錄」的核心之一。",
+      "sections": [
+        {
+          "title": "Frontmatter 與目的",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "frontmatter 說明它適用任何語言、框架或平台，並列出觸發情境。第 9 行點出關鍵讀者設定：產出的 skill 是寫給下一個 agent，而不是人；那個 agent 會在任務中途、對應用毫無了解的情況下冷讀它，所以內容必須自足且精確。",
+          "tourOrder": 8
+        },
+        {
+          "title": "步驟 1：訪談 repo 而非使用者",
+          "lineRange": [
+            11,
+            21
+          ],
+          "explanation": "以五個面向從程式碼回答問題：Surface（使用者實際接觸什麼）、Run（如何本地啟動）、Drive（如何程式化操作，優先使用 repo 既有的 harness）、Observe（可擷取哪些證據）、Isolate（能否並行兩個實例）。只有觀察不到的才問使用者。第 21 行要求 checkout 必須能先建置與啟動，否則產出的 skill 會教錯步驟；無關的缺失資產可以補上，但要標記為驗證 scaffolding 並在 cleanup 移除。",
+          "tourOrder": 8
+        },
+        {
+          "title": "步驟 2：產出 skill 的必要段落",
+          "lineRange": [
+            23,
+            32
+          ],
+          "explanation": "規定產出的 `SKILL.md` 必須有 frontmatter（否則 skill 不會被註冊），以及 Launch、Doctor、Drive、Evidence、Cleanup、Helpers 六段，且不能留下 placeholder。值得注意的細節：ready 代表「可用」而非程式有回應；Drive 優先使用 ARIA label、data attribute 等穩定 handle；Evidence 要驗證 side effect，且不能相信 dry-run 的名稱；Cleanup 只殺自己啟動的程序並保留證據。",
+          "tourOrder": 8
+        },
+        {
+          "title": "步驟 3：建立功能地圖",
+          "lineRange": [
+            34,
+            36
+          ],
+          "explanation": "在 `features/` 底下建立 README 索引，並為前 3 到 5 個使用者功能各建一個檔案，遵循 `references/feature-map-example/` 的形狀與四個固定 H2 標題。若 seed data 缺少前置條件，journey 要回報失敗並寫進 `Gotchas`，絕不能降低 journey 標準來讓它通過。這份地圖成為 repo 長期維護的驗證來源。",
+          "tourOrder": 8
+        },
+        {
+          "title": "步驟 4-5：自我驗證與維護",
+          "lineRange": [
+            38,
+            44
+          ],
+          "explanation": "交付前必須照產出的 skill 實際跑一遍：launch、doctor、驅動一個功能、擷取證據、cleanup，並確認 cleanup 後證據仍在。沒執行過的 skill 只是草稿。若在替代環境（例如以容器代替全新 VM）驗證，要列出目標環境不會做的設定步驟，這些仍屬未驗證。最後引導使用者用 `/maintain-verification-skill` 維護地圖。",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "skills/show-me-your-work/SKILL.md": {
+      "overview": "`/show-me-your-work` skill 定義長時間或無人看管工作的決策紀錄規範：一份 TSV 檔，每列一個決策，記錄做了什麼、為什麼、證據與結果。它也規定了結束前對照 transcript 稽核紀錄、並由不同供應商模型交叉審查。導覽第 8 步以它搭配 `decision-log-template.tsv` 與 `scripts/log.sh` 說明決策紀錄機制。",
+      "sections": [
+        {
+          "title": "Frontmatter 與 TSV 格式",
+          "lineRange": [
+            1,
+            22
+          ],
+          "explanation": "frontmatter 說明預設只在本地保存，只有 reviewer 需要時才 commit。格式規則：單一 TSV、每列一個決策、儲存格必須單行、證據是指標而非散文。六個欄位為 ts、phase、decision、why、evidence、result，其中 evidence 限定為 commit SHA、PR 編號、`file:line` 或產物路徑。",
+          "tourOrder": 8
+        },
+        {
+          "title": "範例紀錄",
+          "lineRange": [
+            24,
+            32
+          ],
+          "explanation": "四列範例示範用平實語言撰寫的紀錄：先估算工作量、先截圖作為 baseline、遷移樣式後以 pixel-diff 0 驗證，以及因為 helper 的截圖是空白而丟棄其結果。最後一列也呼應 Prove It Works 原則：檢查實際檔案，而非相信 subagent 的摘要。",
+          "tourOrder": 8
+        },
+        {
+          "title": "如何寫入一列與 run 邊界",
+          "lineRange": [
+            34,
+            42
+          ],
+          "explanation": "要求用跟隊友說話的方式寫，並套用 **unslop** skill。推薦使用 `scripts/log.sh`，它會加時間戳、首次寫入表頭、清除 tab 與換行，並對可能被試算表當公式的儲存格加單引號前綴。只記錄決策點與檢查點，不記錄每個動作。第 42 行定義 run 的邊界與 `start` phase：接手既有紀錄時第一列必須是 `start`，並註明非本 run 寫入的 ts 範圍，以便多個 agent 共用一份紀錄時能區分各自的段落。",
+          "tourOrder": 8
+        },
+        {
+          "title": "存放位置與規則",
+          "lineRange": [
+            44,
+            53
+          ],
+          "explanation": "預設存為工作目錄的 `decisions.tsv`，多項工作並行時改用 `.audit/<task-slug>.tsv`，不納入 git。紀錄是 append-only：錯誤的決策以新的一列取代，永不修改或刪除歷史。證據優先來自已 commit 的腳本，呼應 encode-lessons-in-structure 原則。",
+          "tourOrder": 8
+        },
+        {
+          "title": "對照 transcript 稽核",
+          "lineRange": [
+            55,
+            63
+          ],
+          "explanation": "結束前讀取本 run 在 `agent-transcripts/` 下的 transcript，逐列檢查是否對應真實決策、證據是否能解析，並補上漏記的分岔或轉向。特別提醒不要 glob `~/.cursor/projects/*/`，以免讀到無關的私人對話。稽核同樣遵守 append-only：即使是捏造的列也不刪除，而是加一列更正並附上可解析的指標。",
+          "tourOrder": 8
+        },
+        {
+          "title": "跨模型審查與 Attention 段",
+          "lineRange": [
+            65,
+            74
+          ],
+          "explanation": "交付前要 spawn 一個使用不同供應商模型的 subagent 審查紀錄與 transcript，因為自我審查無法替代。審查重點是證據薄弱的決策、缺乏證明的驗證、事後看來有風險的選擇，以及使用者略讀會漏掉的缺口。每個產生紀錄的回覆都要以「Attention」段結尾，第一行寫 `reviewed by <model>`；「No flags」可以是有效內容，但模型名稱不能省略。",
+          "tourOrder": 8
+        },
+        {
+          "title": "閱讀與組合方式",
+          "lineRange": [
+            76,
+            82
+          ],
+          "explanation": "說明 reviewer 如何閱讀：從上到下讀、追蹤證據、抽查；GitHub 會把 TSV 渲染成表格，終端機可用 `column -s$'\\t' -t` 檢視。最後規定其他 skill 需要稽核軌跡時直接引用本 skill 名稱，由它擁有格式定義，不要在別處重述欄位，避免多份規格分歧。",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "skills/show-me-your-work/references/decision-log-template.tsv": {
+      "overview": "show-me-your-work 決策紀錄的範本檔，只包含一行 TSV 表頭。skill 指示複製此檔來開始一份乾淨的紀錄，`scripts/log.sh` 在檔案為空時也會寫入相同的表頭。導覽第 8 步把它當作決策紀錄的資料結構定義。",
+      "sections": [
+        {
+          "title": "六欄表頭",
+          "lineRange": [
+            1,
+            1
+          ],
+          "explanation": "以 tab 分隔的六個欄位：`ts`、`phase`、`decision`、`why`、`evidence`、`result`，順序與 SKILL.md 的說明及 `log.sh` 輸出的欄位一致。把表頭獨立成範本檔，讓格式只有一個來源；不過 `log.sh` 第 22 行仍以字串寫死同一組表頭，修改欄位時兩處都要同步更新。",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "skills/show-me-your-work/scripts/log.sh": {
+      "overview": "show-me-your-work 的輔助腳本，負責把一列格式正確的資料附加到 TSV 決策紀錄。它處理時間戳、首次表頭、儲存格清理，以及防範試算表公式注入。這是 Build the Lever 原則的小型實例：把容易出錯的手動 `printf` 包成可重複執行的工具，導覽第 8 步以它說明決策紀錄如何被安全寫入。",
+      "sections": [
+        {
+          "title": "Shebang 與參數檢查",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "使用 `set -euo pipefail` 讓錯誤、未定義變數與管線失敗都立即中止。參數數量必須剛好是 6，否則把 usage 印到 stderr 並以 1 結束。取出 logfile 後 `shift`，剩下的 `$1` 到 `$5` 依序對應 phase、decision、why、evidence、result。",
+          "tourOrder": 8
+        },
+        {
+          "title": "建立目錄與寫入表頭",
+          "lineRange": [
+            14,
+            23
+          ],
+          "explanation": "若紀錄檔所在目錄不存在就 `mkdir -p`，支援 `.audit/<task-slug>.tsv` 這類路徑。檔案不存在或為空（`! -s`）時寫入表頭。註解說明了一個刻意的選擇：這裡也用 `>>` 而非 `>`，因為網路掛載的檔案系統可能誤判既有檔案為空，用附加模式最壞只多一行表頭，而不會覆蓋掉已有的紀錄。",
+          "tourOrder": 8
+        },
+        {
+          "title": "儲存格清理與公式注入防護",
+          "lineRange": [
+            25,
+            39
+          ],
+          "explanation": "以 UTC ISO8601 格式產生時間戳。`clean()` 先用 `tr` 把 tab、換行、CR 換成空白，確保每個儲存格維持單行、不破壞 TSV 結構。接著若首字元是 `=`、`+`、`-`、`@`，就加上單引號前綴，避免 PR 標題、檔名或生成文字等外部可控內容在 reviewer 用試算表開啟時被當成公式執行（CSV/formula injection）。",
+          "tourOrder": 8
+        },
+        {
+          "title": "附加資料列",
+          "lineRange": [
+            40,
+            42
+          ],
+          "explanation": "用 `printf` 搭配六個 `%s\\t` 欄位輸出一列：時間戳本身不經清理，其餘五個參數都經過 `clean`。以 `>>` 附加，符合 SKILL.md 規定的 append-only 原則。",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "docs/guide/07-overnight.md": {
+      "overview": "使用指南第七章，說明如何讓 agent 在你睡覺時安全地跑長任務。核心論點是：信任來自可檢查的完成條件、隔離的 worktree 或雲端 agent，以及早上可稽核的決策紀錄（decision log）。它把 `/poteto-mode`、`/show-me-your-work`、autopilot playbooks 與 Benny 自動化串成一條從單一任務到整個佇列的擴展路徑，對應導覽第 8 步「驗證與決策紀錄」。",
+      "sections": [
+        {
+          "title": "先贏得信任再開迴圈",
+          "lineRange": [
+            1,
+            16
+          ],
+          "explanation": "開頭定調：不受信任的迴圈只會更快產出未經檢查的工作，而且錯誤會隨迭代累積。列出四個前提——親手做過一次、agent 擁有與你相同的工具與訊號、每個階段都能停線、已把反覆出現的失敗轉成工具或檢查。四項都成立之前，只應在旁看著執行。",
+          "tourOrder": 8
+        },
+        {
+          "title": "過夜合約範本",
+          "lineRange": [
+            18,
+            40
+          ],
+          "explanation": "給出一段簡短的交接 prompt，並逐行解釋它買到什麼：「im going to bed」是 session override、「done means...」把目標轉成可檢查條件、fresh worktree 避免衝突、預先授權 commit、`/loop` 是 Cursor 內建的喚醒機制（不是 pstack skill），以及 escape hatch。最後說明如何透過 Pause safely playbook 有意識地暫停並留下 resume note。",
+          "tourOrder": 8
+        },
+        {
+          "title": "整夜迴圈的流程",
+          "lineRange": [
+            42,
+            56
+          ],
+          "explanation": "用 Mermaid flowchart 描述每次迭代：檢查完成條件 → 最小合理變更 → 對真實產物驗證 → 有進展就 commit、否則丟棄 → 記一行決策。重點是「一個變更、一次檢查、一行紀錄」，以及完成條件絕不能悄悄放寬來宣告勝利。",
+          "tourOrder": 8
+        },
+        {
+          "title": "早晨稽核",
+          "lineRange": [
+            58,
+            70
+          ],
+          "explanation": "說明 `/show-me-your-work` 產生的 TSV 決策紀錄欄位（時間、階段、決策、理由、證據指標、結果）與存放位置 `decisions.tsv` 或 `.audit/<task-slug>.tsv`。回來時請它以審查形式回報，它會先派不同模型家族的 reviewer 讀紀錄，並以 Attention 區段收尾；若只要快速狀態則用唯讀的 `/ketchup`。",
+          "tourOrder": 8
+        },
+        {
+          "title": "佇列與整個專案",
+          "lineRange": [
+            72,
+            92
+          ],
+          "explanation": "從單一任務擴展到多任務：Autopilot-full 讓每個 PR 有一個 owner agent 並由一群新鮮的 verifier 判定才能 merge；Autopilot-stack 則只產出已驗證的 PR、不自動 merge。跨套件的大型遷移沒有專屬 playbook，而是由 `/poteto-mode` 轉交 `/figure-it-out` 設計一次嚴謹的執行。",
+          "tourOrder": 8
+        },
+        {
+          "title": "平行執行多個專案",
+          "lineRange": [
+            94,
+            109
+          ],
+          "explanation": "介紹 Cursor Project：一個不寫程式的 coordinator agent 指揮雲端 subagents，每個 worker 先讀 `worker.md` 以維持標準。列出實用習慣（每個工作主體一個 Project、拖入相關對話作為 context、每個 PR 都配 verification swarm），並給出一個從研究到執行的完整 prompt 範例。",
+          "tourOrder": 8
+        },
+        {
+          "title": "讓迴圈自己啟動",
+          "lineRange": [
+            111,
+            122
+          ],
+          "explanation": "把排程或事件驅動的自動化視為下一步，維護工作可拆成 triage、重現、修復、驗證等階段。兩條規則：每個階段都能停線、每個階段都要交出證據。這裡引出 Benny 自動化包，並以陷阱提醒收尾——「做 4 小時」是時長不是完成條件，`/loop` 需要可判定成敗的 predicate。",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "skills/poteto-mode/scripts/watch-pr/watch-pr": {
+      "overview": "watch-pr CLI 的可執行入口，是一個以 Bun 執行的極簡 shebang 腳本。它先確保相依套件已安裝，再動態載入 `cli.ts` 的 `main`，並把回傳值設為行程的 exit code。導覽第 9 步以它作為 PR 監看器的起點。",
+      "sections": [
+        {
+          "title": "Shebang 與相依性引導",
+          "lineRange": [
+            1,
+            4
+          ],
+          "explanation": "`#!/usr/bin/env bun` 讓檔案可直接執行，並以 Bun 原生支援的 TypeScript 執行。`ensureDependenciesInstalled()` 來自上層的 `bootstrap.ts`，在任何需要 `commander` 等套件的程式碼載入前先確保安裝完成。",
+          "tourOrder": 9
+        },
+        {
+          "title": "動態載入與 exit code",
+          "lineRange": [
+            5,
+            6
+          ],
+          "explanation": "之所以用 `await import(\"./cli.ts\")` 而非靜態 import，是因為靜態 import 會在 bootstrap 之前就被解析，相依套件尚未安裝時會直接失敗。`main` 回傳的數字寫入 `process.exitCode` 而不是呼叫 `process.exit()`，讓 stdout 能自然 flush 完畢。",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "skills/poteto-mode/scripts/watch-pr/cli.ts": {
+      "overview": "watch-pr 的命令列層：以 `commander` 解析參數、建立真實執行環境（GitHub reader、時鐘、stdout/stderr），並依模式分派到 `policy.ts` 的 `runSimple` 或 `runQueued`。所有輸出都經 `render.ts` 轉成 JSON（輪詢時為 NDJSON）或人類可讀文字，最後以 verdict 的 exitCode 結束。這是導覽第 9 步中把型別、政策與 GitHub 存取組裝起來的地方。",
+      "sections": [
+        {
+          "title": "匯入",
+          "lineRange": [
+            1,
+            23
+          ],
+          "explanation": "從 `github.ts` 取得 reader 與 stack 探索、從 `policy.ts` 取得執行器與 verdict 工廠、從 `render.ts` 取得兩種輸出格式。`import type * as T` 讓型別以命名空間方式引用，程式碼中以 `T.PrNumber` 等形式出現。",
+          "tourOrder": 9
+        },
+        {
+          "title": "選項型別與參數驗證器",
+          "lineRange": [
+            24,
+            66
+          ],
+          "explanation": "`CliOptions` 是解析後的乾淨結果，全部欄位 `readonly`。驗證器在 commander 解析時就拋出 `InvalidArgumentError`：區分 >0、>=0 與正整數；`prNumber` 允許 `#123` 寫法；`stackPrList` 拒絕重複與空清單並回傳 `NonEmpty` 型別，把不變式放進型別系統。",
+          "tourOrder": 9
+        },
+        {
+          "title": "parseArgs：定義 CLI 介面",
+          "lineRange": [
+            67,
+            152
+          ],
+          "explanation": "`RawOptions` 對應 commander 的原始輸出，`parseArgs` 再把它正規化成 `CliOptions`。值得注意：`.exitOverride()` 讓 commander 拋錯而不是直接結束行程，方便測試；`--stack` 與 `--queued-stack` 互斥；`--stack-prs` 只在 queued 模式合法。三個布林旗標最後收斂成單一 `mode` 字串。",
+          "tourOrder": 9
+        },
+        {
+          "title": "執行環境與依賴注入",
+          "lineRange": [
+            153,
+            172
+          ],
+          "explanation": "`CliRuntime` 把外部世界（GitHub reader、時鐘、輸出函式）抽成介面，`realRuntime()` 提供正式實作。時鐘以秒為單位，`now()` 用單調的 `performance.now()` 計算經過時間，`observedAt()` 則給事件時間戳。測試時可注入假 runtime 而不必碰網路或真實時間。",
+          "tourOrder": 9
+        },
+        {
+          "title": "main：解析、定位 PR、分派",
+          "lineRange": [
+            173,
+            223
+          ],
+          "explanation": "先解析參數；commander 錯誤轉成 exit code 64（usage error），`--help` 這類 exitCode 0 則維持 0。接著用 `resolveContext` 推出種子 PR，再依 `--stack-prs`、single 或 `discoverStack` 決定要監看的 PR 清單。若在這階段查詢 GitHub 失敗，直接輸出 status-query blocker（exit 7）。最後 queued 模式且非 status-only 走 `runQueued`，其餘走 `runSimple`。",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "skills/poteto-mode/scripts/watch-pr/types.ts": {
+      "overview": "watch-pr 的領域型別定義，是整個 CLI 的共同語言。它用 branded type、非空 tuple 與大量 discriminated union 把 GitHub 回傳的事實、CI 狀態、merge blocker 與輸出事件（verdict）全部編碼進型別，讓非法狀態無法表示。exit code 也直接寫在 verdict 型別上，對應導覽第 9 步中 watcher 的輸出契約。",
+      "sections": [
+        {
+          "title": "Branded 與非空型別",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "`PrNumber` 以 `unique symbol` 做 brand，避免一般 number 被誤當 PR 編號；唯一的建構方式是 `parsePrNumber` 的執行期檢查。`NonEmpty<T>` 是至少有一個元素的 readonly tuple，`nonEmpty()` 回傳 `null` 而非拋錯，讓呼叫端顯式處理空清單。",
+          "tourOrder": 9
+        },
+        {
+          "title": "GitHub 事實模型",
+          "lineRange": [
+            12,
+            71
+          ],
+          "explanation": "描述從 GitHub 讀到的原始事實：repository/PR 坐標、`MergeStateStatus`、rollup 狀態、review decision、PR 基本欄位、open PR 清單與 review thread。`ReviewThread` 額外帶有 `isBugbot` 與 `bugbotReviewPasses`，供上層判斷自動審查機器人的狀況。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Check 與 CI 狀態",
+          "lineRange": [
+            72,
+            145
+          ],
+          "explanation": "`Check` 依 `kind` 區分 passed/skipped/failed/pending，另有特殊的 `code-review-gate`，避免需要人類核准的關卡被當成失敗或等待。`GitHubMergeAssessment` 區分以 merge-state 或 rollup 為依據的允許，以及拒絕。`CiState` 四種變體用 tuple 型別約束 `failed`/`pending` 的長度，例如 `CiClean` 的兩者都必須是空 tuple。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Snapshot、Ready 證明與 Blocker",
+          "lineRange": [
+            146,
+            232
+          ],
+          "explanation": "`PrSnapshot` 區分已 merged/closed 與 open（後者才有 threads 與 ci）。`ReadyPr` 帶一份 `proof` 物件，記錄為何可 merge，形同型別層級的證據。`MergeBlocker` 列出四種阻擋原因；`QueryFailure` 以 `retryable` 字面型別區分可重試的查詢錯誤與不可重試的 URL 錯誤。",
+          "tourOrder": 9
+        },
+        {
+          "title": "決策型別",
+          "lineRange": [
+            233,
+            257
+          ],
+          "explanation": "`WaitingDecision` 的 JSDoc 解釋了一個設計細節：`frontier` 是真正在等待的最低未 merge PR，`pending` 只放它自己的 checks，避免把上層 PR 的等待誤算到 frontier 上；queued 模式則刻意採用不同語意，延續原本 Python watcher 的契約。`PrDecision` 與 `StackDecision` 分別服務單一 PR 與整個 stack。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Verdict 事件與 exit code",
+          "lineRange": [
+            258,
+            371
+          ],
+          "explanation": "所有輸出事件共用 `EventBase`（schemaVersion、sequence、observedAt、mode、kind），再分為非終止的 `Progress` 與帶 `exitCode` 的 `Terminal`。exit code 是型別參數：0 成功、2 衝突、3 review threads、4 checks 失敗、5 逾時、6 merge gate、7 狀態查詢失敗。部分事件用泛型限定只能出現在特定 mode，例如 `ADVANCE` 只屬於 queued-stack。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Reader 介面與輪詢選項",
+          "lineRange": [
+            372,
+            414
+          ],
+          "explanation": "`ChecksFastPath`、`RollupPage`、`ReviewThreadPage` 描述分頁查詢結果。`GitHubReader` 介面抽象出所有 GitHub 讀取操作，`github.ts` 的 `GhGitHubReader` 實作它，測試則可替換。`PollingOptions` 收集間隔、sweep 間隔、逾時、錯誤預算與是否允許 draft。",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "skills/poteto-mode/scripts/watch-pr/policy.ts": {
+      "overview": "watch-pr 的決策核心：讀取每個 PR 的 snapshot、分類成 blocker/waiting/ready/merged，並以輪詢迴圈驅動直到產生終止 verdict。檔案分成單一/stack 模式的 `runSimple` 與「凍結佇列直到全部 merge」的 `runQueued`，後者以純函式狀態機（plan → apply → evaluate）實作。I/O 全透過注入的 reader 與 clock，因此邏輯可完整測試。這是導覽第 9 步的政策層。",
+      "sections": [
+        {
+          "title": "GitHub merge 評估",
+          "lineRange": [
+            1,
+            58
+          ],
+          "explanation": "`assessGitHubMerge` 處理一個細節：GitHub 回報 `BLOCKED` 時，只有 head commit 的 rollup 為 ERROR/FAILURE 才算真的被拒，否則改以 rollup 為依據視為允許。`mergeAssessment` 也計算 `hadPreviousPassingCi`（先前的 commit 曾經全綠）。`AUTOMATION_TOKENS` 用來辨識審查自動化的 check 名稱。",
+          "tourOrder": 9
+        },
+        {
+          "title": "readSnapshot：組合單一 PR 狀態",
+          "lineRange": [
+            59,
+            140
+          ],
+          "explanation": "已 merged 或 closed 的 PR 直接短路回傳，不再查 checks。open PR 會讀 review threads 與 checks，再推導出四種 `CiState`。`pendingHistory: \"omit\"` 是 queued 模式的最佳化：只有 pending 而無失敗時跳過較昂貴的 commit rollup 查詢。最後標記是否仍有審查自動化在跑。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Blocker 偵測與單一 PR 分類",
+          "lineRange": [
+            141,
+            236
+          ],
+          "explanation": "四個 blocker 函式各管一類：衝突、未解決的 review threads、CI 失敗、merge gate（closed、draft、changes requested）。`gateBlocker` 有個例外：draft 且 CI 仍在 pending 時先不擋，讓 watcher 等 CI 跑完。`readyContribution` 產生帶證明的 `ReadyPr`；`classifyPr` 依優先順序回傳第一個 blocker、再看 waiting，否則 ready/merged。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Stack 分層決策與退避",
+          "lineRange": [
+            237,
+            269
+          ],
+          "explanation": "`selectTierMajorStackDecision` 是「tier-major」：先掃整個 stack 找衝突，再掃 threads，再掃 CI，最後才是 gate——因此較嚴重的問題無論出現在哪一層 PR 都優先回報。`queryBackoffSeconds` 為指數退避，基底至少 60 秒、上限 300 秒。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Verdict 工廠",
+          "lineRange": [
+            270,
+            341
+          ],
+          "explanation": "`verdictFactory` 回傳一個閉包 `stamp`，替每個 payload 補上 schemaVersion、遞增的 sequence、時間戳與 mode；透過函式 overload 允許單次覆寫 mode。`Payload<V>` 利用 distributive conditional type 對 union 每個成員各自 `Omit` 信封欄位。`blockerVerdict` 以 exhaustive switch 把 blocker 種類對應到 exit code。",
+          "tourOrder": 9
+        },
+        {
+          "title": "通用輪詢迴圈",
+          "lineRange": [
+            342,
+            422
+          ],
+          "explanation": "`pollUntilTerminal` 把「做一步、看結果」抽象化：step 回傳 terminal、sleep 或 continue。查詢錯誤時累計 `failures`，不可重試或超過 `maxQueryErrors` 就回傳 exit 7，否則發出 `RETRY` 事件並退避。sleep 會被剩餘逾時時間截短，`onDeadline` 讓各模式自訂逾時 verdict。",
+          "tourOrder": 9
+        },
+        {
+          "title": "runSimple：單一與 stack 模式",
+          "lineRange": [
+            423,
+            525
+          ],
+          "explanation": "每一步依序讀取所有 PR 的 snapshot。status-only 直接回傳 STATUS；stack 模式每次輪詢都先 emit 一份 STATUS 事件。接著以 `classifyPr` 或 `selectTierMajorStackDecision` 決策，blocker、ready、clear 都是終止，只有 waiting 會 emit `WAITING` 並 sleep 一個 interval。",
+          "tourOrder": 9
+        },
+        {
+          "title": "佇列狀態與規劃",
+          "lineRange": [
+            526,
+            613
+          ],
+          "explanation": "queued 模式的狀態是不可變的 `QueueState`。`planQueue` 決定下一份工作：尚無 snapshot 或到了 sweep 時間就對所有未 merge 的 PR 做 whole-stack sweep，否則只輪詢 frontier（最低的未 merge PR）。`applyQueueSnapshot` 一次吸收一份 snapshot，sweep 完成時回傳完整的 rows 以便 emit STATUS。",
+          "tourOrder": 9
+        },
+        {
+          "title": "evaluateQueue：佇列判定",
+          "lineRange": [
+            614,
+            712
+          ],
+          "explanation": "全部 merged 時回傳 complete；否則對 active rows 做 tier-major 決策。frontier 改變代表前一個 PR 已 merge，回傳 `advance`。逾時檢查之後，以 frontier 的 pending checks 或 merge-queue 狀態產生 waiting，並用 `lastWaitKey` 去重——只有等待原因改變時才 emit，避免 NDJSON 洗版。",
+          "tourOrder": 9
+        },
+        {
+          "title": "runQueued：佇列執行器",
+          "lineRange": [
+            713,
+            842
+          ],
+          "explanation": "先 emit `QUEUE` 事件宣告凍結的佇列，再以 step 閉包推進狀態機：plan → 讀取一份 snapshot → apply → 若無剩餘工作就 evaluate。各種評估結果分別對應 COMPLETE、BLOCKER、ADVANCE、TIMEOUT 或 WAITING + sleep，最後的 `never` 檢查確保所有變體都被處理。",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "skills/poteto-mode/scripts/watch-pr/github.ts": {
+      "overview": "watch-pr 的 GitHub 存取層，透過 `gh` CLI 子行程（`gh pr view`、`gh pr checks`、`gh api graphql`）讀取 PR 事實、checks 與 review threads。它以一組嚴格的 unknown → 型別解析輔助函式把每個 JSON 欄位驗證後才轉成 `types.ts` 的領域型別，解析失敗會轉成可重試的 `WatcherQueryError`。也負責從 open PR 的 base/head 關係推出 stack 順序。對應導覽第 9 步。",
+      "sections": [
+        {
+          "title": "GraphQL 查詢與錯誤型別",
+          "lineRange": [
+            1,
+            31
+          ],
+          "explanation": "三個 GraphQL 查詢以單行字串常數保存（review threads、commit 狀態、check rollup）。`WatcherQueryError` 攜帶結構化的 `QueryFailure`，讓上層的輪詢迴圈判斷是否可重試；`ChecksUnavailable` 是其特化。`firstLine` 把 stderr 截成單行 240 字以內，方便放進錯誤細節。",
+          "tourOrder": 9
+        },
+        {
+          "title": "子行程執行",
+          "lineRange": [
+            32,
+            73
+          ],
+          "explanation": "`run` 以 `spawn` 執行命令並收集 stdout/stderr，stdin 設為 ignore 避免互動式提示卡住。`runJson` 在非零 exit 時拋出 `command-exit` 失敗，JSON 解析錯誤則轉成 `json-parse`——兩者都標為 retryable，因為 GitHub API 常有暫時性錯誤。",
+          "tourOrder": 9
+        },
+        {
+          "title": "嚴格解析輔助函式",
+          "lineRange": [
+            74,
+            163
+          ],
+          "explanation": "`record`、`list`、`at`、`string`、`enumValue` 等函式把 `unknown` 逐步收窄成具體型別，失敗時統一走 `missing()` 拋出帶路徑與原始值的錯誤。`MERGE_STATES` 用 `satisfies` 確保與型別一致。註解說明 `gh pr view` 會把沒有 review decision 回報為空字串，因此只在這個欄位做正規化，以免削弱其他列舉的 fail-closed 行為。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Remote 與 PR URL 解析",
+          "lineRange": [
+            164,
+            221
+          ],
+          "explanation": "`parseRemote` 把 SSH 形式的 git remote 轉為 HTTPS 再用 `URL` 解析，任何非標準形式（非 github.com、有 port、帳密、query 等）都回傳 null。`parsePrUrl` 同樣嚴格，失敗時拋出唯一不可重試的 `invalid-context-url` 錯誤，因為重試也無法修正錯誤的 URL。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Check 對應與 Code Review Gate",
+          "lineRange": [
+            222,
+            306
+          ],
+          "explanation": "`parseFastCheck` 處理 `gh pr checks` 的 bucket/state，`mapRollupNode` 處理 GraphQL 的 `CheckRun` 與 `StatusContext` 兩種節點。未知狀態一律歸為 failed（fail-closed）。`gateOr` 是唯一判斷「Code Review Gate」的地方，註解指出若把需要人類核准的關卡算成 pending 或 failed，watcher 就會等一個人類。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Review threads 與 Bugbot",
+          "lineRange": [
+            307,
+            406
+          ],
+          "explanation": "`parseComment` 與 `parseReviewThreadPage` 解析分頁的 thread 資料。`isBugbot` 以作者名稱與內文關鍵字辨識自動審查機器人，`passKey` 從內文抓 `RUN_ID` 或 `CURSOR_AUTOMATION_ID` 計算審查回合數。`buildReviewThreads` 只保留未解決的 thread，並為每個附上 bugbot 標記與回合數。",
+          "tourOrder": 9
+        },
+        {
+          "title": "PR 事實解析與 GraphQL 參數",
+          "lineRange": [
+            407,
+            456
+          ],
+          "explanation": "`parsePullRequest` 對每個欄位做列舉或型別驗證後組成 `PullRequestFacts`。`graphqlArgs` 組出 `gh api graphql` 的 argv；注意 `pr` 用大寫 `-F` 讓 gh 以數字型別傳送，其他用 `-f` 當字串。",
+          "tourOrder": 9
+        },
+        {
+          "title": "GhGitHubReader 實作",
+          "lineRange": [
+            458,
+            611
+          ],
+          "explanation": "實作 `GitHubReader` 介面的所有方法。`checksFastPath` 接受 exit code 0、1、8（`gh pr checks` 在有失敗或 pending 時也會非零結束），解析失敗時回傳 `unusable` 而不拋錯，讓上層改走 GraphQL rollup。`checkRollupPage` 只看最後一個 commit 的 rollup，並支援 cursor 分頁。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Checks、threads 與 context 解析",
+          "lineRange": [
+            613,
+            671
+          ],
+          "explanation": "`resolveChecks` 先走快速路徑，空或不可用時才分頁讀 GraphQL rollup，兩者都空就拋 `ChecksUnavailable`。`resolveReviewThreads` 讀完所有分頁再交給 `buildReviewThreads`。`resolveContext` 依序使用明確參數、git origin、最後才問 `gh pr view` 推斷目前的 PR。",
+          "tourOrder": 9
+        },
+        {
+          "title": "Stack 排序與探索",
+          "lineRange": [
+            672,
+            726
+          ],
+          "explanation": "`orderStack` 以 head/base branch 名稱建出 PR 之間的親子關係：往下沿 base 找父 PR，往上以 DFS 找子 PR（同層依編號排序），最後組成由下而上的順序。註解強調 fork 的 PR 不能當父節點，即使 branch 名稱相同。`discoverStack` 只是讀取 open PR 後呼叫它。",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "automations/benny/README.md": {
+      "overview": "Benny 自動化包的說明文件。Benny 提供兩個處理 Slack 問題回報的 Cursor automation：一個負責 triage，另一個重現已確認的 bug 並可能準備小型 draft 修復。這些檔案是休眠的設定來源，不會以 slash skill 形式出現。對應導覽第 10 步。",
+      "sections": [
+        {
+          "title": "Benny 是什麼",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "一句話介紹兩個 automation 的分工，並強調此目錄是 dormant（休眠）的：內含的 skills 不會被當成 pstack 的 slash 指令載入，必須透過設定流程複製到目標 repo 才會生效。",
+          "tourOrder": 10
+        },
+        {
+          "title": "設定步驟",
+          "lineRange": [
+            7,
+            23
+          ],
+          "explanation": "六個步驟：把 agent 指向 `FOR_AGENTS.md`、將整個目錄合併到目標的 `.cursor/automations/benny/`（保留目的地專屬檔案、遇衝突需審查而非覆寫）、在 `.cursor/settings.json` 啟用 pstack plugin、把使用者自有設定放在複製包之外、先 commit 再啟用，最後用無害的測試回報確認所有貼文都留在原 thread 中。",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "automations/benny/skills/triage-issue-reports/SKILL.md": {
+      "overview": "Benny triage automation 的 skill：對一則 Slack 問題回報做分類，並在原 thread 貼出唯一一則 verdict，只有明確且全新的 bug 才建立 tracker issue。整份文件以 fail-closed 的安全規則為主軸——凍結來源坐標、只由 coordinator 發文、寧可不開票也不開重複或猜測的票。它輸出的 marker 是 repro automation 的觸發契約。對應導覽第 10 步。",
+      "sections": [
+        {
+          "title": "Frontmatter 與範圍",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "`disable-model-invocation: true` 表示這個 skill 不會被模型自行觸發，只能由設定好的 automation 使用。開頭明確界定範圍：分類並貼一則 verdict，不重現也不修復；設定缺漏時直接停止，不發文也不寫 tracker。",
+          "tourOrder": 10
+        },
+        {
+          "title": "硬性安全規則",
+          "lineRange": [
+            13,
+            28
+          ],
+          "explanation": "列出不可違反的規則：來源 channel 與 thread 坐標不可變、絕不在來源頻道發 root 訊息或 DM、每次寫入前都要 preflight 檢查 parent 訊息、只有 coordinator 能發 Slack，子 agent 必須唯讀且 prompt 中明確禁止各種 Slack 寫入 API。並引用 pstack 的原則 skills 與 `unslop`。",
+          "tourOrder": 10
+        },
+        {
+          "title": "凍結來源坐標",
+          "lineRange": [
+            30,
+            42
+          ],
+          "explanation": "在任何委派之前先固定 `SOURCE_CHANNEL_ID` 與 `SOURCE_THREAD_TS`（有 `thread_ts` 用它，否則用 `ts`），並驗證 thread root 確實是這組坐標。之後所有讀寫都只用這組值，避免誤把回覆的時間戳當成 thread 而發出 root 訊息。",
+          "tourOrder": 10
+        },
+        {
+          "title": "閱讀回報與追溯成因",
+          "lineRange": [
+            44,
+            81
+          ],
+          "explanation": "先讀完 root 與所有回覆，擷取版本、預期與實際行為、錯誤訊息等，並檢視每個附件；讀不到的附件要在 verdict 中說明而非臆測。接著做有界的原始碼與歷史追溯，目的不是找出完整 root cause，而是避免把表面症狀路由給錯誤的 owner。",
+          "tourOrder": 10
+        },
+        {
+          "title": "分類",
+          "lineRange": [
+            83,
+            107
+          ],
+          "explanation": "五種分類：Bug、Performance（視為 bug 但保留量測資料）、Feature request、Question/feedback、Reroute。bug 與 feature 界線不清時不開票，只在 verdict 中問一個聚焦的問題並使用 `other` marker。",
+          "tourOrder": 10
+        },
+        {
+          "title": "路由與 tracker adapter",
+          "lineRange": [
+            109,
+            142
+          ],
+          "explanation": "路由依確認過的產品區域或錯誤簽章比對，對不上就說 owner 不明。Owner ping 預設關閉，需同時滿足四個條件。tracker 是 adapter 而非綁定特定廠商，必須提供搜尋、建立、更新與補償（cancel/close/delete）等操作，缺少就對該寫入 fail closed。",
+          "tourOrder": 10
+        },
+        {
+          "title": "去重與建立條件",
+          "lineRange": [
+            144,
+            198
+          ],
+          "explanation": "先檢查此 permalink 是否已關聯過 issue，再以錯誤簽章、區域、觸發條件等搜尋，結果分成確定重複、可能相關、弱相似、無匹配四類。建立 issue 需七個條件全部成立（包含 adapter 能在發文失敗時補償），新 issue 必須自成一體，標題不能放猜測的 root cause。",
+          "tourOrder": 10
+        },
+        {
+          "title": "貼出 verdict 與追蹤視窗",
+          "lineRange": [
+            200,
+            240
+          ],
+          "explanation": "發文前再做一次 preflight，只用凍結坐標回覆一次，結尾必須是一行 marker（如 `[benny:bug] tracker=...`）——repro automation 只信任來自 triage 身分、位於該 thread 的 marker。發文後驗證是否落在正確 thread，失敗則補償剛建立的 issue。最後只觀察一個追蹤視窗並且不發第二個 marker。",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "automations/benny/skills/reproduce-and-fix-issues/SKILL.md": {
+      "overview": "Benny repro automation 的 skill：等待受信任的 triage marker，透過 app-control adapter 在真實 UI 上重現症狀，若已有修復則改為驗證模式，只有在確認重現且具備 before/after 證據後才開 draft PR。它把 pstack 的 `principle-prove-it-works`、`principle-fix-root-causes` 等原則落實成具體的階段閘門，每個階段都能停線。對應導覽第 10 步。",
+      "sections": [
+        {
+          "title": "Frontmatter 與範圍",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "同樣以 `disable-model-invocation: true` 限制只能由 automation 使用。開頭摘要整個流程：等 marker → 真實 UI 重現 → 驗證既有修復或嘗試有界修復；設定、actions、control adapter 或 feature map 缺少時 fail closed。",
+          "tourOrder": 10
+        },
+        {
+          "title": "硬性安全規則",
+          "lineRange": [
+            13,
+            32
+          ],
+          "explanation": "除了與 triage 相同的 Slack 寫入限制外，增加重現相關規則：判別性症狀必須透過真實 UI 出現兩次、狀態檢查只能確認不能注入症狀、沒有確認的重現就不寫修復、已有 PR 或 commit 就切換為驗證模式。只有在可證明環境不含 Slack 憑證時，fix-phase worker 才能編輯程式碼。",
+          "tourOrder": 10
+        },
+        {
+          "title": "凍結坐標與等待 triage 契約",
+          "lineRange": [
+            34,
+            78
+          ],
+          "explanation": "凍結來源坐標並規定每次發文前後的四步檢查。接著靜默等待 verdict：作者必須是設定中的 triage 身分、位於該 thread 下、恰好一個 marker。只有 `bug` 或 `performance` 才繼續，其他情況（含逾時、衝突 marker）一律靜默停止。",
+          "tourOrder": 10
+        },
+        {
+          "title": "所有權閘門與 operations thread",
+          "lineRange": [
+            80,
+            124
+          ],
+          "explanation": "開工前重讀 thread：若有人明確認領修復就停止；bot 摘要證據或被要求診斷不算認領——判斷的是「被要求的動作」而非是否有 bot。若已有 PR 或 commit 則改走驗證流程。可選的 operations channel 是唯一允許發 root 訊息的地方，用來放詳細狀態，與來源坐標嚴格區分。",
+          "tourOrder": 10
+        },
+        {
+          "title": "Control adapter 與研讀回報",
+          "lineRange": [
+            126,
+            161
+          ],
+          "explanation": "載入 control adapter 與 feature map，要求七項能力（啟動 app、導航、驅動真實 UI、非破壞性檢查、截圖、錄影、清理），缺一即標記 blocked，不能用截圖或單元測試冒充 UI 重現。研讀階段收集動作路徑與分歧狀態，並以唯讀 worker 平行分析，形成互相競爭的成因假設。",
+          "tourOrder": 10
+        },
+        {
+          "title": "重現、證據與回報",
+          "lineRange": [
+            163,
+            216
+          ],
+          "explanation": "重現前先命名正確與錯誤的最終狀態，並在獨立重置後重複兩次觀察到相同錯誤狀態。證據需經唯讀的 media reviewer 確認確實顯示判別性狀態，否則不算確認。無法重現或 blocked 時不在來源 thread 發文；確認重現後最多發一則精簡回覆，並等待 rejection window 結束才進入修復階段。",
+          "tourOrder": 10
+        },
+        {
+          "title": "驗證既有修復與修復資格",
+          "lineRange": [
+            218,
+            240
+          ],
+          "explanation": "驗證模式必須在 baseline 上看到症狀、在 patched build 上看不到，且都經真實 UI 兩次，並禁止修改既有修復或開競爭 PR。嘗試有界修復需七個條件全部成立（確認重現、無既有修復、runtime 證據指出 root cause、在預算內等），任一不成立就只保留重現報告。",
+          "tourOrder": 10
+        },
+        {
+          "title": "Root cause、證明與 draft PR",
+          "lineRange": [
+            242,
+            299
+          ],
+          "explanation": "coordinator 擁有所有發文、diff 審查與 PR；唯讀 worker 只能分析。先以 runtime 證據排除競爭假設，再做最小合理修改，可行時採 TDD。證明修復要在 patched build 上同一路徑重複兩次並交叉比對狀態值——編譯、單元測試或看似合理的 diff 都不算 after 證據。最後只開 draft PR，絕不 merge 或部署。",
+          "tourOrder": 10
+        },
+        {
+          "title": "後續追蹤與清理",
+          "lineRange": [
+            301,
+            310
+          ],
+          "explanation": "只觀察 operations thread 一個追蹤視窗，可回答直接問題或在設定錯誤時重跑一次重現。無論結果如何都必須呼叫 control adapter 的 cleanup 能力，產物只依保留政策保存。",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "automations/benny/templates/configuration.example.yaml": {
+      "overview": "Benny 兩個 automation 共用的外部設定範本。使用者應把它複製到 `.cursor/benny/` 等複製包以外的位置並替換佔位值。兩份 SKILL.md 中引用的 `slack.triage_identity_user_id`、`control.feature_map_path`、verdict marker 與各項預算都定義在這裡。對應導覽第 10 步。",
+      "sections": [
+        {
+          "title": "版本與 automation 名稱",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "`schema_version: 1` 讓設定格式未來可演進；`automations` 區段命名 triage 與 reproduce 兩個 automation。",
+          "tourOrder": 10
+        },
+        {
+          "title": "Slack 設定",
+          "lineRange": [
+            7,
+            18
+          ],
+          "explanation": "定義來源與 operations channel、triage 身分（repro 用它驗證 marker 作者），以及讀取、thread 回覆、下載、編輯等 action 名稱。預設 `allow_source_root_posts` 與 `allow_worker_slack_writes` 皆為 false，與 SKILL.md 的安全規則一致；bot token 只透過環境變數名稱引用，不直接寫入。",
+          "tourOrder": 10
+        },
+        {
+          "title": "Repository 與 tracker",
+          "lineRange": [
+            20,
+            39
+          ],
+          "explanation": "repository 區段設定 PR URL 格式並以 `draft_only: true` 限制只能開 draft。tracker 預設型別為 linear，但透過 `adapter_skill_name` 指向可替換的 adapter skill；`require_compensation_action: true` 對應 triage skill 要求發文失敗時能撤回 issue。",
+          "tourOrder": 10
+        },
+        {
+          "title": "路由、control 與 marker",
+          "lineRange": [
+            41,
+            58
+          ],
+          "explanation": "routing 指向路由表並預設關閉所有 owner ping。control 區段指定 app-control skill 名稱、feature map 路徑、安全測試環境，以及暫存產物目錄與保留時數。`verdict_markers` 定義 triage 與 repro 之間的 marker 契約字串。",
+          "tourOrder": 10
+        },
+        {
+          "title": "狀態 emoji、預算與模型",
+          "lineRange": [
+            60,
+            84
+          ],
+          "explanation": "`status_emoji` 對應 operations thread 的各種狀態。`budgets` 以分鐘或秒為單位限制輪詢、等待 verdict、重現、rejection window 與修復時間，讓每個階段都有明確上限。`models` 為各角色（triage、reproduce、code、media review）指定模型，範本中以佔位字串提醒使用者自選。",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "skills/statechart/SKILL.md": {
+      "overview": "statechart skill 的說明文件：用 TLC 檢查 TLA+ 模型或分析 Lean 4 證明，並以操作者的語言畫成 Mermaid 圖。它規範了兩種輸入的命令列用法、如何撰寫 `--view` 模組把狀態與步驟翻成白話、如何解讀報告與 exit code，以及交接時要提供什麼。對應導覽第 11 步，是後續 IR、passes、Lean 工具鏈各步驟的使用者視角入口。",
+      "sections": [
+        {
+          "title": "Frontmatter 與執行方式",
+          "lineRange": [
+            1,
+            13
+          ],
+          "explanation": "`disable-model-invocation: true` 表示只在使用者明確呼叫時啟用。說明 `scripts/statechart` 包裝器會依可用的 Node、Bun 或 Deno 版本執行 `statechart.ts`，並附上 Windows 的替代指令。",
+          "tourOrder": 11
+        },
+        {
+          "title": "TLA+ 與 Lean 4 命令",
+          "lineRange": [
+            15,
+            39
+          ],
+          "explanation": "TLA+ 用法為 `statechart SPEC.tla [--config] [--view] [--out]`，首次執行會透過 mise 安裝 TLC 與 Java。Lean 4 需指定定理名稱且鎖定 `v4.34.1`，並說明 `--tactics`、`--config` 只適用於各自的輸入類型（否則 exit 2）、工具鏈查找順序，以及 `lake setup-file` 會改動 Lake 套件。",
+          "tourOrder": 11
+        },
+        {
+          "title": "撰寫 spec 與挑選圖表",
+          "lineRange": [
+            41,
+            79
+          ],
+          "explanation": "spec 規範：每條規則寫成 `INVARIANT`、`Next` 寫成 action 的 disjunction 以取得有意義的步驟名稱、注意 deadlock。`--view` 模組的 `state()` 回傳字串、陣列或物件，分別畫出平面圖、階層狀態或平行 region；`step()` 為箭頭命名。並要求這些函式是純函式、圖表控制在約 20 條箭頭內。",
+          "tourOrder": 11
+        },
+        {
+          "title": "解讀 TLA+ 報告",
+          "lineRange": [
+            80,
+            87
+          ],
+          "explanation": "解釋 `breaks` 與 `mayBreak` 標記的差異、TLC 會探索 bug 之後的狀態、`VIEW`/`SYMMETRY` 與 `CONSTRAINT` 對圖表的影響，以及規則被打破時會移除該規則並重跑 TLC 直到沒有規則失敗。",
+          "tourOrder": 11
+        },
+        {
+          "title": "Lean 4 工作流程與信任邊界",
+          "lineRange": [
+            89,
+            121
+          ],
+          "explanation": "一次執行最多輸出 `lemmas.mmd`、`proof.mmd`、`report.md`、`facts.json`。Lean 的 view 模組可提供 lemma、group、branch 等白話標籤，但編譯器強制三條健全性規則：不能隱藏 sorry、axiom 或未證明節點，不能改變信任分類，隱藏 lemma 時要橋接依賴邊。exit code 0/1/2/130/143 分別代表通過、稽核發現、參數錯誤與被訊號中斷。",
+          "tourOrder": 11
+        },
+        {
+          "title": "呈現與交接",
+          "lineRange": [
+            123,
+            138
+          ],
+          "explanation": "TLA+ 顯示 `chart.mmd`，Lean 先顯示 `lemmas.mmd` 再以 `proof.mmd` 作為下鑽。超過 500 個狀態時只畫 bug path。交接要附上重新產生的指令與每個 bug 的路徑；若模型描述的是實際程式碼，需把每條 bug path 在真實程式上重播，重播不出來就先假設模型錯了。",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "skills/statechart/scripts/statechart": {
+      "overview": "statechart 的 POSIX shell 啟動器。它解析自身的 symlink 找到同目錄的 `statechart.ts`，再依序偵測 Node、Bun、Deno 的版本，挑選第一個能原生執行 TypeScript 的 runtime 以 `exec` 啟動。對應導覽第 11 步的 CLI 入口。",
+      "sections": [
+        {
+          "title": "解析 symlink 找到入口",
+          "lineRange": [
+            1,
+            10
+          ],
+          "explanation": "用 `while [ -L ]` 迴圈逐層 `readlink`，並區分絕對與相對連結，讓這個腳本即使被 symlink 到 PATH 中的其他位置，也能找到真正所在目錄下的 `statechart.ts`。這裡刻意只用 POSIX sh 功能，不依賴 `readlink -f`（macOS 舊版不支援）。",
+          "tourOrder": 11
+        },
+        {
+          "title": "版本編碼函式",
+          "lineRange": [
+            11,
+            17
+          ],
+          "explanation": "`version()` 在命令不存在時回傳 0，否則用 `sed` 從 `--version` 輸出擷取 major.minor.patch，並編碼成單一整數 major*1000000 + minor*1000 + patch，方便以 `-ge` 做數值比較。",
+          "tourOrder": 11
+        },
+        {
+          "title": "Runtime 選擇與失敗訊息",
+          "lineRange": [
+            18,
+            29
+          ],
+          "explanation": "Node 需為 22.18–22.x 或 23.6 以上（支援 type stripping 的版本），並關閉 ExperimentalWarning；否則試 Bun 1.1.5+，再試 Deno 2.0+（明確授予讀寫、執行與環境變數權限）。使用 `exec` 取代 shell 行程以正確傳遞訊號與 exit code；都找不到時以 127（command not found）結束。",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "skills/statechart/scripts/statechart.ts": {
+      "overview": "`statechart` 指令的 CLI 入口（launcher）。它解析參數、判斷是 TLA+ 規格還是 Lean 定理模式、驗證輸出資料夾必須是新的或空的，接著以 detached 子行程啟動 `worker.ts` 做真正的檢查，並另外啟動 `janitor.ts` 負責收尾。只有在 worker 以 0 或 1 結束且產出 `done` 目錄時，才會把結果原子地 rename 到目的地，這正是導覽第 11 步介紹的「CLI 入口」設計。",
+      "sections": [
+        {
+          "title": "匯入與使用說明",
+          "lineRange": [
+            1,
+            28
+          ],
+          "explanation": "以 shebang 讓檔案可直接用 node 執行，並匯入 `child_process`、`parseArgs` 等 Node 內建模組，以及 `killGroup`、Lean 的 `shortName` 與共用的 `messageOf`。`USAGE` 字串完整描述兩種用法、`--view` 模組可匯出的函式，以及 exit code 約定：0 代表規則全部成立、1 代表有規則被打破、2 代表工具錯誤、130/143 代表被 SIGINT/SIGTERM 中斷，且只有 0 與 1 會寫出檔案。",
+          "tourOrder": 11
+        },
+        {
+          "title": "訊號攔截",
+          "lineRange": [
+            30,
+            37
+          ],
+          "explanation": "在最外層建立 `stopped` Promise，攔截 SIGINT 與 SIGTERM，並以 `??=` 只記錄第一個收到的訊號。之後主流程用 `Promise.race` 同時等待 worker 結束或使用者中斷，讓中斷時能乾淨地殺掉整個行程群組而不寫出半成品。",
+          "tourOrder": 11
+        },
+        {
+          "title": "指令型別與參數解析",
+          "lineRange": [
+            39,
+            98
+          ],
+          "explanation": "`ParsedCommand` 是 discriminated union，區分 `tla` 與 `lean` 兩種模式。解析時以第一個位置參數是否以 `.lean` 結尾決定模式，並拒絕不適用的旗標（例如 Lean 模式下的 `--config`、TLA+ 模式下的 `--tactics`）。預設輸出路徑：TLA+ 為 `SPEC-chart`，Lean 為 `<短定理名>-proof`，其中 `sanitizeDirName` 把不安全字元換成底線。任何解析錯誤都印出訊息加上 USAGE 並以 exit 2 結束。",
+          "tourOrder": 11
+        },
+        {
+          "title": "前置檢查與輸出資料夾驗證",
+          "lineRange": [
+            100,
+            145
+          ],
+          "explanation": "先確認 TLC config、Lean 檔案與 view 檔是否存在（`STATECHART_LEAN_REPLAY` 環境變數可跳過 Lean 檔案檢查，供重播測試用）。接著嚴格驗證 `--out`：不存在則可、存在必須是空資料夾，壞掉的 symlink 也會被拒絕。然後在目的地的上層建立隱藏的 staging 目錄（`.名稱.statechart-XXXX`），讓最後的 rename 發生在同一個檔案系統上，達成原子寫入。",
+          "tourOrder": 11
+        },
+        {
+          "title": "啟動 worker 與 janitor",
+          "lineRange": [
+            146,
+            197
+          ],
+          "explanation": "為 worker 建立專屬的暫存目錄並透過 `TMPDIR`/`TEMP`/`TMP` 傳入，讓子行程（如 Java/TLC）產生的暫存檔都集中在可清理的位置。`runtime` 同時支援 Deno 與 Node：Deno 需要明確的權限旗標，Node 則沿用 `process.execArgv`。worker 以 `detached: true` 啟動，形成獨立行程群組；janitor 也是 detached，並透過 stdin pipe 與父行程相連，worker 結束時父行程寫入 `exited` 告知 janitor。",
+          "tourOrder": 11
+        },
+        {
+          "title": "等待結果與原子發佈",
+          "lineRange": [
+            198,
+            233
+          ],
+          "explanation": "`Promise.race` 等待中斷或 worker 結束，之後在非 Windows 平台一律呼叫 `killGroup`，因為行程群組中的孫行程（例如 TLC 的 JVM）可能比 worker 活得更久。依情況決定 exit code：被訊號中斷時回傳 `128 + 訊號編號`；worker 被殺時回傳 2；成功時把 `stage/done` rename 到目的地，若目的地在檢查期間被別人寫入（`ENOTEMPTY`/`EEXIST`）則報錯且不寫出任何東西，最後印出 `report.md`。`finally` 區塊確保 staging 與暫存目錄被刪除，並以 SIGKILL 結束 janitor。",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "skills/statechart/scripts/worker.ts": {
+      "overview": "由 `statechart.ts` 以 detached 子行程啟動的實際工作者。它依模式呼叫 Lean 流程（`extractFacts` → `compileLean`）或 TLA+ 流程（`check` → `compile`），把產生的每個檔案寫進 `stage/draft`，最後把 `draft` rename 成 `done` 作為完成訊號。這種「先寫草稿再改名」的設計讓父行程只需檢查 `done` 是否存在就能判斷結果完整，對應導覽第 11 步。",
+      "sections": [
+        {
+          "title": "匯入與參數",
+          "lineRange": [
+            1,
+            17
+          ],
+          "explanation": "匯入兩條管線的前端（`checkView`、`checkLeanView`）、編譯器（`compile`、`compileLean`）與執行器（`check`、`extractFacts`）。從 `process.argv` 取出模式、staging 目錄與其餘參數，`draft` 是寫入中的暫存資料夾。",
+          "tourOrder": 11
+        },
+        {
+          "title": "Lean 模式",
+          "lineRange": [
+            19,
+            37
+          ],
+          "explanation": "若有提供 view 檔，就以動態 `import()` 載入使用者的 view 模組，再交給 `checkLeanView` 驗證（傳入 `inspect` 用於產生錯誤訊息）。接著抽取定理的事實並編譯成檔案集合。每個檔案以 `wx` 旗標開啟，確保不會覆寫既有檔案，寫完內容後補一個換行。",
+          "tourOrder": 11
+        },
+        {
+          "title": "TLA+ 模式",
+          "lineRange": [
+            38,
+            57
+          ],
+          "explanation": "流程與 Lean 類似：驗證 view、呼叫 `check()` 執行 TLC，再以 `compile()` 把檢查結果編譯成檔案。差別在於 TLA+ 的每個檔案內容是由多個 part 組成的 iterable（字串或 `Uint8Array`），可逐段寫入而不必一次在記憶體中串成巨大字串，這對大型 TLC 輸出很重要。",
+          "tourOrder": 11
+        },
+        {
+          "title": "完成訊號與錯誤處理",
+          "lineRange": [
+            59,
+            64
+          ],
+          "explanation": "所有檔案寫完後把 `draft` rename 成 `done`，這是對父行程的完成訊號，然後以編譯結果的 exit code（0 或 1）結束。任何例外都印出訊息並以 exit 2 結束，此時不會有 `done` 目錄，父行程便不會發佈任何輸出。",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "skills/statechart/scripts/janitor.ts": {
+      "overview": "極小的清理行程，由 `statechart.ts` 以 detached 方式啟動。它等待父行程的 stdin 關閉（無論父行程是正常結束或被強制終止），然後殺掉 worker 的整個行程群組並刪除 staging 與暫存目錄。這確保即使啟動器本身被 SIGKILL，也不會留下孤兒 TLC 行程或暫存檔，對應導覽第 11 步。",
+      "sections": [
+        {
+          "title": "等待父行程並收尾",
+          "lineRange": [
+            1,
+            13
+          ],
+          "explanation": "從參數取得 worker 的 pid 與待刪除的目錄清單。以 `finished(process.stdin)` 等待 stdin 結束，父行程死亡時 pipe 會自動關閉，因此這是偵測父行程消失的可靠方式。若收到的輸入不含 `exited`，代表 worker 可能仍在執行；在非 Windows 平台上行程群組可能比 worker 活得更久，所以兩種情況都會呼叫 `killGroup`。最後以 `rmSync` 強制刪除所有目錄。",
+          "tourOrder": 11
+        }
+      ]
+    },
+    "skills/statechart/scripts/ir.ts": {
+      "overview": "TLA+ 狀態圖管線的中介表示（IR）與共用工具函式。它定義 TLC 值（`Value`）、狀態圖（`Graph`）、規則與 bug、檢查結果（`CheckResult`）、view 介面、走訪結果（`Walk`）以及最終圖表（`Chart`/`Region`）等所有型別，並提供值的格式化、正規化鍵值、計數排序等工具。這是導覽第 12 步「IR 與編譯器式管線」的核心，前端、passes 與 backends 都透過這些型別溝通。",
+      "sections": [
+        {
+          "title": "TLC 值與狀態圖型別",
+          "lineRange": [
+            1,
+            56
+          ],
+          "explanation": "`Value` 以 tagged union 表示 TLA+ 的值：布林、數字、字串、model value、集合、區間與函數（函數還記錄原本印成 tuple、record 或 pairs）。`State` 分為一般狀態與 `PastState`；後者代表在 constraint 之外、只被檢查但不再展開的狀態。`Graph` 是狀態 map 加上步驟陣列，`Lasso` 與 `Bug` 描述反例路徑，其中可選的 `loop` 索引表示路徑尾端會無限循環。",
+          "tourOrder": 12
+        },
+        {
+          "title": "設定、規格與 TLC 訊息",
+          "lineRange": [
+            58,
+            110
+          ],
+          "explanation": "`Config` 與 `Spec` 描述從 `.cfg` 與 SANY 解析出的設定，`written` 保留原始區段以便重寫設定檔。`Message` 是 TLC `-tool` 模式輸出的巢狀訊息結構，`Part` 是一行文字或一則訊息。`EC` 常數表列出管線需要辨識的 TLC 訊息代碼（例如違反 invariant、deadlock、狀態列印），`LEVEL` 則是訊息嚴重度。",
+          "tourOrder": 12
+        },
+        {
+          "title": "檢查結果與門檻常數",
+          "lineRange": [
+            112,
+            151
+          ],
+          "explanation": "`Verdict` 記錄每條規則的結果（broken、holds、not checked），`Property` 額外帶有 lasso 反例與是否只在初始狀態檢查。`CheckResult` 是 `run.ts` 交給 `pipeline.ts` 的完整輸入。`RERUN_STATES`（100,000）與 `CHART_STATES`（500）分別是重跑的狀態上限與繪製完整圖表的預算。`View` 是使用者提供的標籤介面，`CheckedView` 以 unique symbol 做 branded type，確保只有經過驗證的 view 能進入管線。",
+          "tourOrder": 12
+        },
+        {
+          "title": "走訪與圖表型別",
+          "lineRange": [
+            153,
+            240
+          ],
+          "explanation": "`Walk` 以 `Int32Array` 儲存邊的 from/to/action、BFS 深度與前驅邊，這種 struct-of-arrays 佈局在數百個狀態時仍維持高效。`Answers` 與 `Labels` 是 view 回答與標籤化後的結果；`ChartState`、`Arrow`、`ChartStep`、`Region`、`Chart` 則是後端繪圖用的最終資料結構。`Condition` 描述多 region 圖表中一條箭頭成立的條件（and、or 或明確的 tuple 集合）。",
+          "tourOrder": 12
+        },
+        {
+          "title": "通用小工具與值的顯示",
+          "lineRange": [
+            242,
+            333
+          ],
+          "explanation": "`isRecord`、`isStrings` 是型別守衛；`PART`（16 MiB）是分段讀寫的單位；`list` 產生英文的「a, b and c」列舉。`show` 把 `Value` 格式化回 TLA+ 語法（例如 `<<...>>`、`[k |-> v]`、`k :> v @@ ...`）。`must` 在 map 查不到鍵時拋出明確錯誤，`seqOf`/`loopOf` 把 bug 路徑轉成狀態索引。`defaultState` 是沒有 view 時的預設狀態名稱，`stateText` 用於錯誤訊息。",
+          "tourOrder": 12
+        },
+        {
+          "title": "計數排序與條件判斷",
+          "lineRange": [
+            335,
+            383
+          ],
+          "explanation": "`sortBy` 是以多個整數鍵做的穩定 LSD 計數排序（radix 風格），從最後一個鍵往前排，因此第一個鍵是主要排序依據；它讓圖表的繪製順序具有決定性且為線性時間。`tupleKey`/`unkey` 以 JSON 編碼字串陣列作為 Map 鍵。`holds` 依條件種類判斷其他 region 的值是否讓箭頭成立。`ruleKey`、`hasRule` 用於規則比對。",
+          "tourOrder": 12
+        },
+        {
+          "title": "正規化鍵值",
+          "lineRange": [
+            385,
+            468
+          ],
+          "explanation": "`key` 為每個值產生正規化（canonical）字串，用來比對 dot 檔與 TLC 訊息中出現的同一狀態：集合會排序、去重並把連續整數壓成區間（如 `1..3`），函數會依鍵排序並在鍵恰為 1..n 時視為 tuple。結果以 `WeakMap` 快取在物件上，避免重複計算。`stateKey` 把多個變數值串成單一狀態鍵。",
+          "tourOrder": 12
+        },
+        {
+          "title": "記憶化、反例追蹤與規則",
+          "lineRange": [
+            470,
+            547
+          ],
+          "explanation": "`memo` 是有容量上限的簡單快取，滿了就整個清空。`findTrace` 把 TLC 反例的每個狀態對應到圖中的狀態 id，並要求最後一個狀態之前的都必須找得到，否則拋錯。`pastState` 建立 constraint 之外的狀態。`deadlockRule` 處理命名衝突：若使用者已有名為 `NoDeadlock` 的規則，就改用 `CHECK_DEADLOCK`。`stateRules` 列出要逐狀態檢查的規則（invariants 加上可能的 deadlock）。",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "skills/statechart/scripts/run.ts": {
+      "overview": "TLA+ 管線的執行器：負責找到並執行 TLC，把結果整理成 `CheckResult`。它先以 SANY 解析規格，接著以多輪 TLC 執行判定每條規則的結果，然後在狀態數不超過圖表預算時再跑一次帶 `-dump dot` 的繪圖執行，解析出完整狀態圖並標註違規；狀態太多時則只用反例路徑建構圖。這是導覽第 12 步中把外部工具輸出轉成 IR 的「前段」。",
+      "sections": [
+        {
+          "title": "匯入",
+          "lineRange": [
+            1,
+            41
+          ],
+          "explanation": "匯入 Node 內建模組、各 frontend 解析器（config、dot、marks、messages、spec、trace、verdict）、`backends/cfg.ts` 中產生設定檔與包裝模組的函式，以及 `ir.ts` 的型別與常數。`passes/annotate.ts` 與 `passes/paths.ts` 用於標註圖中違規狀態與建構只含路徑的圖。",
+          "tourOrder": 12
+        },
+        {
+          "title": "串流讀取檔案行",
+          "lineRange": [
+            43,
+            65
+          ],
+          "explanation": "`fileLines` 以 `PART` 大小的緩衝區分塊讀檔，在最後一個換行處切開並逐行 yield，緩衝區不足時加倍。這讓 TLC 產生的巨大 dot 檔或 stdout 可以串流處理，避免一次載入整個檔案。",
+          "tourOrder": 12
+        },
+        {
+          "title": "TLC 版本釘選與子行程工具",
+          "lineRange": [
+            67,
+            102
+          ],
+          "explanation": "`TLC_TOOL` 以 mise 的 http backend 釘選 tla2tools 1.7.4 並附上 sha256 checksum，`JAVA_TOOL` 釘選 Temurin 25。`PINNED_FLAGS` 固定單一 worker、fingerprint 0 與最後才做 liveness 檢查，讓結果可重現。`runChild` 包裝 `execFile`，把錯誤分為數字 exit code 與字串錯誤碼（如 ENOENT）。`messageOf` 安全地從任意錯誤取出訊息。",
+          "tourOrder": 12
+        },
+        {
+          "title": "輸出串流與訊息解析",
+          "lineRange": [
+            104,
+            184
+          ],
+          "explanation": "`joined` 把 stdout/stderr 兩個檔案包成可重複迭代的 `Uint8Array` 串流，`outputLines` 再把位元組切成行並以 UTF-8 解碼。`messagesOf` 回傳 iterable，每次迭代都重新呼叫 `readMessages`，因此可以多次掃描同一份輸出而不必保留在記憶體中。`runToFiles` 讓子行程直接把 stdout/stderr 寫進檔案，比用 pipe 收集更適合大量輸出。",
+          "tourOrder": 12
+        },
+        {
+          "title": "尋找 TLC",
+          "lineRange": [
+            186,
+            206
+          ],
+          "explanation": "優先使用 `TLA2TOOLS` 與 `JAVA` 環境變數；否則透過 `mise where` 與 `mise which` 尋找已安裝的工具，找不到時自動 `mise install` 再查一次。設定 `MISE_CEILING_PATHS` 是為了避免 mise 讀到暫存目錄上層的專案設定。安裝失敗時的錯誤訊息會提示改用環境變數。",
+          "tourOrder": 12
+        },
+        {
+          "title": "結果分類與錯誤摘要",
+          "lineRange": [
+            208,
+            272
+          ],
+          "explanation": "`exitClass` 把 TLC exit code 對應成 0（通過）、1（11/12/13 代表規則被打破）、2（錯誤）。`tail`、`firstLines`、`stopOf`、`sanyErrors` 從輸出中挑出最有用的錯誤片段並限制長度。`brokenRule` 把 TLC 回報的違規對應回規則，temporal 違規無法直接對應時回傳 undefined；`only` 篩選出只屬於已知被打破 invariant 的標記。",
+          "tourOrder": 12
+        },
+        {
+          "title": "check：SANY 解析與設定",
+          "lineRange": [
+            274,
+            337
+          ],
+          "explanation": "`check` 先讀取 config 與要檢查的項目，在暫存目錄中執行。`config` 輔助函式為每次執行寫出獨立 `.cfg` 與 metadir；`runJava` 設定 Java 暫存目錄、TLA-Library 路徑與 UTF-8 輸出編碼。先以 SANY 的 `XMLExporter` 解析規格，失敗時再跑一次 `tla2sany.SANY` 取得易讀錯誤。成功後組出 `spec` 與所有要判定的規則。",
+          "tourOrder": 12
+        },
+        {
+          "title": "judge：多輪判定規則",
+          "lineRange": [
+            338,
+            400
+          ],
+          "explanation": "`judge` 以群組佇列反覆執行 TLC：第一輪同時檢查所有規則，因為 TLC 遇到第一個違規就停，所以之後會把尚未判定的規則再跑一次。第一輪之後若狀態空間未完整探索，就改用 `ChartBound` 包裝模組加上 constraint 限制在 `RERUN_STATES` 內，超過上限的規則標記為 not checked。若一輪中有多個 temporal property 而違規無法歸屬，會把每個 property 拆成獨立群組重跑。最後未判定的規則一律標為 not checked。",
+          "tourOrder": 12
+        },
+        {
+          "title": "繪圖執行與完整狀態圖",
+          "lineRange": [
+            401,
+            482
+          ],
+          "explanation": "判定完成後，若狀態數不超過 `CHART_STATES`，就以 `ChartRun` 包裝模組再跑一次 TLC 並 `-dump dot,actionlabels` 取得完整狀態圖。隨機產生的 `tag` 用來辨識 `ChartMark` invariant 印出的標記，避免與使用者輸出混淆。接著解析 dot、標記違規狀態，在沒有 constraint 時找出 deadlock 終點，並把反例中超出 constraint 的狀態以 `addPast` 補進圖中，最後為 property 建構 lasso。",
+          "tourOrder": 12
+        },
+        {
+          "title": "路徑圖後備方案",
+          "lineRange": [
+            483,
+            500
+          ],
+          "explanation": "若狀態數超過預算，改用 `pathGraph` 只從各反例建構只含 bug 路徑的圖，`paths` 欄位因此有值，下游的 `pipeline.ts` 與 `report.ts` 會據此說明圖表只畫出 bug 路徑。`finally` 確保整個暫存目錄被刪除。",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "skills/statechart/scripts/frontends/messages.ts": {
+      "overview": "TLC `-tool` 模式輸出的前端解析器。TLC 以 `@!@!@STARTMSG code:level @!@!@` 與 `@!@!@ENDMSG` 標記包住每則訊息，且訊息可以巢狀；此檔把純文字行串流轉成 `Message` 樹的 generator，並提供從訊息取出文字、動作名稱與狀態的輔助函式。它是導覽第 12 步中「編譯器式管線」的 frontend 範例。",
+      "sections": [
+        {
+          "title": "標記正規表示式與截斷處理",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "`START` 擷取訊息代碼與嚴重度，注意它沒有 `^` 錨點，因為標記前面可能黏著其他輸出（稍後存進 `beforeMarker`）。`isCutMarker` 偵測輸出被截斷在標記行上。`cutMessage` 處理行程被中斷時仍未關閉的訊息：從內層往外移除空的巢狀訊息，若最外層仍有內容就回傳它。",
+          "tourOrder": 12
+        },
+        {
+          "title": "readMessages generator",
+          "lineRange": [
+            14,
+            39
+          ],
+          "explanation": "以手動迭代器逐行讀取，並預先取得下一行，以便判斷最後一行是否為空行或截斷的標記並直接丟棄。遇到 START 就建立新訊息並掛到目前開啟的訊息底下（形成巢狀），遇到 END 就 pop，若已回到最外層就 yield 整則訊息；不在任何訊息內的行則直接以字串 yield。`finally` 呼叫 `lines.return` 確保上游 generator（例如檔案讀取）能正確關閉。",
+          "tourOrder": 12
+        },
+        {
+          "title": "訊息內容輔助函式",
+          "lineRange": [
+            41,
+            52
+          ],
+          "explanation": "`textOf` 只取訊息內的文字行（略過巢狀訊息）。`actionOf` 以正規表示式從狀態列印訊息（如 `1: <Next line 5...>` 或 `Back to state:`）中取出動作名稱。`messageState` 取第一行之後直到空行為止的內容，交給 dot 前端的 `parseState` 解析成變數值。",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "skills/statechart/scripts/pipeline.ts": {
+      "overview": "TLA+ 狀態圖的編譯管線組裝處，把 `run.ts` 產生的 `CheckResult` 依序交給 passes（reach、label、regions、region-check、loop-check、lift）處理，再交給 backends（mermaid、report、plain-text）產生輸出檔案。它回傳檔名到內容片段的對應表與 exit code，由 `worker.ts` 寫入磁碟。這正是導覽第 12 步「IR 與編譯器式管線」的主幹。",
+      "sections": [
+        {
+          "title": "匯入 passes 與 backends",
+          "lineRange": [
+            1,
+            22
+          ],
+          "explanation": "從 `ir.ts` 匯入型別與 `PART`、`ruleKey`，並匯入三個 backend 以及六個 pass 模組。從匯入清單就能看出管線分層：前端（在 run.ts）→ passes → backends。",
+          "tourOrder": 12
+        },
+        {
+          "title": "分段輸出與排序",
+          "lineRange": [
+            24,
+            38
+          ],
+          "explanation": "`inParts` 是 generator，把 Mermaid 行累積到約 `PART`（16 MiB）就 yield 一段，避免把整張大圖串成單一巨大字串。除了第一段外，每段開頭補一個換行以接續前一段。`shortestFirst` 讓 bug 依路徑長度排序，報告會先呈現最短的反例。",
+          "tourOrder": 12
+        },
+        {
+          "title": "project：從圖到圖表",
+          "lineRange": [
+            40,
+            55
+          ],
+          "explanation": "先以 `drawOrder` 決定繪製順序，再用 view 回答狀態與步驟標籤（`ask`），標籤化後畫成 region。`regionsLie` 檢查以平行 region 呈現是否會誤導讀者；若會，就以 `asParents` 把 region 改寫成父狀態路徑重新繪製，並在圖表上附註原因。之後 `loopCheck` 驗證圖表，`lift` 做最後調整，並用第一次標籤產生每個 bug 的文字故事。",
+          "tourOrder": 12
+        },
+        {
+          "title": "compile：產生輸出檔案",
+          "lineRange": [
+            57,
+            76
+          ],
+          "explanation": "`walk` 對狀態圖做 BFS，若 `run.ts` 已給出 `paths` 就直接使用，否則以 `bugs` 找出每條規則的最短違規路徑，property 的 lasso 也一併加入。只有在有 bug 或擁有完整圖時才繪製圖表。輸出包含 `chart.mmd`、`report.md`、`tlc.out`，以及每個被打破但未畫在圖上的規則各自的 `tlc-<規則>.out`。",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "skills/statechart/scripts/passes/reach.ts": {
+      "overview": "可達性分析 pass。`walk` 把 `Graph` 轉成以型別陣列表示的 CSR 鄰接結構並從初始狀態做決定性的 BFS，`drawOrder` 依深度與名稱決定繪製順序，`bugs` 則為每條規則回溯出最短的違規路徑。它是導覽第 13 步中第一個處理狀態圖的 pass，後續的 label 與 regions 都依賴它的 `Walk` 結果。",
+      "sections": [
+        {
+          "title": "匯入",
+          "lineRange": [
+            1,
+            14
+          ],
+          "explanation": "從 `ir.ts` 匯入 `sortBy`、`count`、`defaultState`、`must` 等工具與 `Graph`、`Walk`、`Bug` 型別。",
+          "tourOrder": 13
+        },
+        {
+          "title": "walk：建立索引與名稱排名",
+          "lineRange": [
+            16,
+            59
+          ],
+          "explanation": "為每個狀態配置整數索引，並以 `defaultState` 產生名稱、依字典序排名，這個排名讓輸出與 TLC 內部的狀態編號無關，結果穩定可重現。步驟被轉成 from/to/action 三個 `Int32Array`，動作名稱也依字典序重新編號。",
+          "tourOrder": 13
+        },
+        {
+          "title": "walk：CSR 鄰接與 BFS",
+          "lineRange": [
+            60,
+            99
+          ],
+          "explanation": "以前綴和建立 CSR（compressed sparse row）格式的出邊索引 `first`/`next`，同一狀態的出邊依動作名稱、目標名稱排序。初始狀態依名稱排序後做 BFS，記錄每個狀態的 `depth` 與到達它的邊 `via`，未到達的狀態深度維持 -1。因為邊的順序是決定性的，最短路徑的選擇也是決定性的。",
+          "tourOrder": 13
+        },
+        {
+          "title": "drawOrder：繪製順序",
+          "lineRange": [
+            101,
+            111
+          ],
+          "explanation": "以 BFS 深度為主鍵、名稱排名為次鍵排序所有狀態，不可達的狀態排在最後（深度視為最深 + 1）。回傳的 `order` 是繪製序列，`rank` 是每個狀態在序列中的位置，供 label pass 排序邊使用。",
+          "tourOrder": 13
+        },
+        {
+          "title": "bugs：回溯最短違規路徑",
+          "lineRange": [
+            113,
+            135
+          ],
+          "explanation": "依 BFS 順序找出每條規則第一個違反它的狀態；若某規則有明確的終點（`ends`，例如反例的最後狀態），就只接受那個狀態。對 past 狀態則看 `ends` 而非 `breaks`。接著沿著 `via` 邊往回走到初始狀態，以 `unshift` 組出正向的 `PathStep` 序列。由於是 BFS，得到的就是最短路徑。",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "skills/statechart/scripts/passes/label.ts": {
+      "overview": "標籤化 pass，負責向使用者的 view 模組詢問每個狀態的名稱（或父狀態路徑、或 region 物件）與每個步驟的標籤，並驗證回答是否合法。之後把狀態分類成各 region 的種類、排序要畫的邊，並為「同時改變多個 region 的步驟」產生說明註記，最後為每個 bug 產生可讀的故事。對應導覽第 13 步，是 IR 圖與人類可讀圖表之間的橋樑。",
+      "sections": [
+        {
+          "title": "匯入與標籤驗證",
+          "lineRange": [
+            1,
+            25
+          ],
+          "explanation": "`isLabel` 拒絕空字串以及含有 `undefined`、`NaN`、`[object Object]` 的字串，這些通常代表 view 中的程式錯誤（例如字串樣板插入了不存在的欄位），提早報錯比畫出錯誤的圖更好。",
+          "tourOrder": 13
+        },
+        {
+          "title": "狀態形狀與步驟標籤驗證",
+          "lineRange": [
+            27,
+            67
+          ],
+          "explanation": "`shapeOf` 把 view 的 `state()` 回傳值正規化成 `Shape`：字串表示平面狀態、陣列表示父狀態路徑、物件則表示多個平行 region。`stepOf` 預設以動作名稱作為標籤，回傳 `null` 代表隱藏該步驟。`unlabeled` 在 bug 路徑上的步驟被隱藏時拋錯，並列出該步驟改變了哪些變數，因為隱藏它會讓反例無法理解。",
+          "tourOrder": 13
+        },
+        {
+          "title": "ask：向 view 詢問",
+          "lineRange": [
+            69,
+            97
+          ],
+          "explanation": "對每個狀態呼叫 `state()`、對每條邊呼叫 `step()`，並要求所有狀態回傳相同的 region 名稱集合。`group()` 則延遲到需要時才呼叫並快取（`asked` 陣列），因為不是每個狀態都需要分組資訊。",
+          "tourOrder": 13
+        },
+        {
+          "title": "asParents：region 改寫為父狀態",
+          "lineRange": [
+            99,
+            110
+          ],
+          "explanation": "當 region 呈現會誤導時，把每個 region 的路徑以「region 名稱 + 值」的形式串接成單一父狀態路徑，回傳只有單一 region（名稱為空字串）的 `Answers`，讓圖表改以巢狀父狀態呈現。",
+          "tourOrder": 13
+        },
+        {
+          "title": "labelGraph：分類與 bug 標籤檢查",
+          "lineRange": [
+            112,
+            172
+          ],
+          "explanation": "先找出所有 bug 路徑上的步驟並記錄其索引。接著為每個 region 把狀態路徑分類成整數 `kind`，單層路徑與巢狀路徑分開編號以避免碰撞。然後檢查每個 bug：路徑上或從迴圈離開的步驟若被隱藏，就以 `unlabeled` 報錯。",
+          "tourOrder": 13
+        },
+        {
+          "title": "labelGraph：排序與同時變化註記",
+          "lineRange": [
+            173,
+            232
+          ],
+          "explanation": "收集未被隱藏的邊，依起點排名、終點排名與動作排序。在多 region 時，記錄每個標籤會改變哪些 region：若同一步驟一次改變多個 region，加入 `together` 並產生「同時改變」的註記；若只是在不同情況下各改變一個，則註記「一次只改變其中一個」。這些註記會出現在報告中幫助讀者理解。",
+          "tourOrder": 13
+        },
+        {
+          "title": "bug 故事",
+          "lineRange": [
+            234,
+            269
+          ],
+          "explanation": "`tell` 是泛型函式，把 bug 的起點與每個步驟轉成 `Story`（步驟標籤加上狀態形狀），遇到被隱藏的步驟就報錯。泛型的 `Id` 讓 Lean 等其他管線也能重用。`storiesOf` 是 TLA+ 版本的包裝，透過 `pathStepIndex` 查到每步的已繪標籤。",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "skills/statechart/scripts/passes/regions.ts": {
+      "overview": "把標籤化後的狀態圖轉成 `Chart` 的核心 pass。它把多個 TLC 狀態合併成圖表狀態、標記初始、違規、bug 路徑與迴圈，並在多個平行 region 時為每條箭頭推導出人類可讀的條件（例如「when X is ...」）。對應導覽第 13 步，產出的 `Chart` 直接交給 Mermaid backend 繪製。",
+      "sections": [
+        {
+          "title": "匯入與型別",
+          "lineRange": [
+            1,
+            33
+          ],
+          "explanation": "`anyRest` 是空的 and 條件，代表無條件成立（單一 region 時使用）。`RegionMove` 表示一個 region 內從種類 f 到 t、標籤為 text 的移動，`group` 收集對應的原始邊，`other` 以鏈結串列串起同一 (f, t) 對但標籤不同的移動。",
+          "tourOrder": 13
+        },
+        {
+          "title": "bug 路徑、迴圈與乾淨狀態",
+          "lineRange": [
+            35,
+            74
+          ],
+          "explanation": "先標記每個 bug 迴圈之前的狀態為 `lead`、迴圈內的為 `looped`。`inside` 計算停留在同一圖表狀態而不畫出的步驟數。接著以 `comboOf` 計算狀態在所有 region 的種類組合，若某組合中有任何 TLC 狀態違反規則就視為 dirty；其餘狀態為 clean，用來區分「一定違規」與「某些情況下違規」。",
+          "tourOrder": 13
+        },
+        {
+          "title": "合併成圖表狀態",
+          "lineRange": [
+            75,
+            130
+          ],
+          "explanation": "依繪製順序把同一 region 種類的 TLC 狀態合併成一個 `ChartState`，以 OR 累積 start、works、lead、repeats 旗標。接著檢查同一路徑不能同時是狀態又是父狀態，否則要求使用者給子名稱。違反的規則依名稱排序，並記錄是否每個成員都違反（`always`）；若所有成員的 group 相同才設定圖表狀態的 group，用於上色。",
+          "tourOrder": 13
+        },
+        {
+          "title": "收集各 region 的移動",
+          "lineRange": [
+            131,
+            167
+          ],
+          "explanation": "`others` 是其他 region 的索引，`is`/`isNot` 產生條件文字，兩個 region 時用「when / unless」的簡短說法，更多時則用「X is one of ...」。然後依排序的邊建立移動：在 region 內停留且不在 bug 路徑上的邊跳過，同一 (f, t, 標籤) 合併成一個移動。",
+          "tourOrder": 13
+        },
+        {
+          "title": "推導箭頭條件",
+          "lineRange": [
+            168,
+            258
+          ],
+          "explanation": "單一 region 時箭頭無條件。多 region 時，蒐集出發狀態實際出現的其他 region 值組合，標記哪些組合會走這條箭頭。先嘗試 and 條件（每個 region 的值都在允許集合內），能精確解釋時就產生簡潔文字，並選擇 is 或 isNot 中較短的描述；否則嘗試 or 條件；兩者都不精確時退回明確的 tuple 集合且不附文字。`fits` 確保條件與實際行為完全一致，不會畫出誤導的箭頭。",
+          "tourOrder": 13
+        },
+        {
+          "title": "組裝 Region 與 Chart",
+          "lineRange": [
+            259,
+            295
+          ],
+          "explanation": "把箭頭轉為 `ChartStep`；若標籤本身已以 `]` 結尾就不再附加條件，避免重複的方括號。對每個 dirty 組合，若所有 region 的對應狀態都仍被視為 works，就改為不 works，讓違規的組合不會被誤標為乾淨。最後收集 bug 路徑與迴圈對應的規則名稱，連同 view 的 title、colors 回傳 `Chart`。",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "skills/statechart/scripts/backends/mermaid.ts": {
+      "overview": "Mermaid `stateDiagram-v2` 後端，把 `Chart` 轉成 `.mmd` 文字行。大部分程式碼處理跳脫：使用者提供的標籤可能含有會破壞 Mermaid 語法或注入樣式的字元，因此以字元分類表把不安全字元編成 `#n;` 實體。其餘部分處理巢狀父狀態、平行 region、初始箭頭提升、違規與 bug 路徑的 class 樣式以及圖例。對應導覽第 13 步的最終輸出階段。",
+      "sections": [
+        {
+          "title": "字元分類與危險模式",
+          "lineRange": [
+            1,
+            44
+          ],
+          "explanation": "`SAFE` 列出可直接輸出的字元，`HAZARD` 擷取在特定上下文會被 Mermaid 解讀的序列（如 `::`、`\\n`、`%%`、`<` 接字母形成的 HTML 標籤、詞邊界的底線）。每個字元被分類為 KEPT、BLANKED（空白類換成空格）、DROPPED（控制字元直接丟棄）或 CODED（編成實體）。`REWRITTEN` 與 `JOINS` 位元處理特定字元對，避免它們相鄰時被誤解。ASCII 分類預先計算，其他字元以 Map 快取。",
+          "tourOrder": 13
+        },
+        {
+          "title": "編碼與跳脫",
+          "lineRange": [
+            45,
+            92
+          ],
+          "explanation": "`encode` 手動處理 UTF-16 surrogate pair，把孤立 surrogate 換成 U+FFFD，並以 run 方式批次複製安全字元以提升效能。需要分隔的字元對之間插入 U+2060（word joiner）。`code` 另外處理 `marker-end=\"` 樣式注入與 `HAZARD`。`esc` 把結果轉成 `#n;` 實體，引號內再跳脫 `\"`，並防範 `direction LR`、`[[`、`C4...` 等會被 Mermaid 解析器誤判的關鍵字，空字串則輸出 `#32;`。",
+          "tourOrder": 13
+        },
+        {
+          "title": "drawnEdges：初始箭頭提升",
+          "lineRange": [
+            94,
+            140
+          ],
+          "explanation": "把 region 的初始標記與步驟轉成邊，條件附加在標籤後的方括號中。接著對每個父狀態（由淺到深），若所有從外部進入該父狀態的邊都來自同一來源，就把它們改寫成「指向父狀態的一條邊」加上「父狀態內部的初始箭頭」指向各子狀態。這讓巢狀狀態圖符合 statechart 慣例，也減少跨越邊界的箭頭。",
+          "tourOrder": 13
+        },
+        {
+          "title": "mermaidLines：region 與狀態樹",
+          "lineRange": [
+            142,
+            210
+          ],
+          "explanation": "`MARK_STYLES` 定義「一定違規」（紅）與「某些情況違規」（橘）的樣式。每個路徑配置穩定的 `sN` id，頂層與巢狀路徑分開編號。`tree` 遞迴輸出巢狀 `state \"...\" as id { }` 區塊，父狀態內的初始箭頭寫在區塊內；葉狀態依違規程度、bug 路徑、迴圈與 group 顏色加上 class。",
+          "tourOrder": 13
+        },
+        {
+          "title": "組合整張圖",
+          "lineRange": [
+            211,
+            249
+          ],
+          "explanation": "多個 region 時用「At the same time」外框並以 `--` 分隔平行 region，且設為 LR 方向。圖例只列出實際用到的 class。title 放在 YAML front matter 中，以特殊佔位字元編碼，因為 front matter 的跳脫規則不同。最後依序輸出圖例、主體、`classDef` 與各狀態的 class 指派。`mermaid` 是把行串起來的便利函式。",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "skills/statechart/scripts/backends/report.ts": {
+      "overview": "產生 `report.md` 的後端，以平易的英文描述 TLC 的檢查結果：探索了多少狀態、圖表畫了什麼、哪些狀態或步驟被省略、每條被打破規則的最短路徑或反例、成立與未檢查的規則，以及 TLC 中途停止的原因。它是使用者最先看到的輸出（啟動器會印出它），對應導覽第 13 步。",
+      "sections": [
+        {
+          "title": "匯入與故事格式化",
+          "lineRange": [
+            1,
+            39
+          ],
+          "explanation": "`stepsOf` 把 `Story` 中每個狀態形狀格式化為「region 名稱 值 / 子值」的文字。`forever` 描述 lasso 迴圈：stutter 時說「停在某狀態永遠不動」，單一狀態時說「永遠停留」，多個狀態時說「永遠在其間循環」。`fenced` 產生程式碼區塊。",
+          "tourOrder": 13
+        },
+        {
+          "title": "開頭摘要",
+          "lineRange": [
+            41,
+            97
+          ],
+          "explanation": "計算圖表的狀態數與箭頭數，以及圖中 past 狀態、excluded 步驟的數量，從 TLC 統計中扣除。若處於路徑模式（`paths` 有值），說明狀態數超過 `CHART_STATES` 預算所以只畫 bug 路徑；否則報告 TLC 探索與圖表繪製的數量。另外說明繪圖執行被中斷，或沒有任何狀態可探索的特殊情況。",
+          "tourOrder": 13
+        },
+        {
+          "title": "省略與合併的說明",
+          "lineRange": [
+            98,
+            129
+          ],
+          "explanation": "逐項解釋圖表與實際狀態空間之間的差異：constraint 之外的狀態與被排除的步驟、停留在同一圖表狀態的步驟、被 view 隱藏的步驟、在 constraint 下 deadlock 標記可能不完整、region 被改寫為父狀態的原因（`chart.lie`），以及 VIEW/SYMMETRY 讓箭頭可能指向代表狀態。這些說明讓讀者不會誤解圖表。",
+          "tourOrder": 13
+        },
+        {
+          "title": "各 bug 的路徑",
+          "lineRange": [
+            130,
+            141
+          ],
+          "explanation": "為每個 bug 輸出「## 規則 breaks」標題，invariant 與 deadlock 說明最短路徑步數，property 則指向對應的 `tlc-<規則>.out` 反例檔。路徑以編號清單列出每步的標籤與狀態，有迴圈時加上 `forever` 的說明。",
+          "tourOrder": 13
+        },
+        {
+          "title": "規則總結與停止原因",
+          "lineRange": [
+            142,
+            177
+          ],
+          "explanation": "被打破但未畫出的規則只指向其 TLC 輸出檔。接著列出成立與未檢查的規則；若因重跑上限 `RERUN_STATES` 而未完整檢查會額外說明。若 TLC 中途停止，附上錯誤訊息區塊。最後提醒只在初始狀態檢查的 property（沒有 `[]`、`<>`、`~>`），建議改列為 INVARIANT。",
+          "tourOrder": 13
+        }
+      ]
+    },
+    "skills/statechart/scripts/lean/Extract.lean": {
+      "overview": "這是 Lean 模式的 frontend：一支以 `lean --run Extract.lean <setup.json> <out.ndjson> <file.lean> <theorem>...` 執行的 Lean 4 程式。它重新 elaborate 使用者的 Lean 檔案、開啟 InfoTree 紀錄，再針對每個目標定理抽取依賴宣告、`sorry` 與 axiom、證明步驟（tactic）與目標（goal）狀態，以及檔案中的錯誤訊息，最後輸出成一行一份的 Facts JSON。它對應導覽步驟 14 所說的「走訪 InfoTree、輸出 JSON」，是 TypeScript 端 lean/ir.ts 中 `Facts` 型別的資料來源。",
+      "sections": [
+        {
+          "title": "宣告種類與 Expr 掃描",
+          "lineRange": [
+            1,
+            94
+          ],
+          "explanation": "`kindStr` 把 `ConstantInfo` 轉成 \"theorem\"、\"def\" 等字串。`scanExprAux` 以 `StateM ScanState` 遞迴走訪 `Expr`，用 `visited` 集合避免重複走訪共享子樹（Lean 的 Expr 是 DAG），同時收集引用到的常數名稱與 `sorryAx` 呼叫。`sorryAx` 的第二個參數若為 `Bool.true` 代表 synthetic sorry（elaboration 錯誤自動補上的），這個區分後來在 TypeScript 端變成 \"error\" 與 \"sorry\" 兩種 Doubt。",
+          "tourOrder": 14
+        },
+        {
+          "title": "宣告分類與 JSON 輔助",
+          "lineRange": [
+            95,
+            201
+          ],
+          "explanation": "這段判斷哪些宣告是編譯器自動產生的定理或輔助宣告（`isCompilerGeneratedThm`、`isAuxOrGenerated`），讓依賴圖只保留使用者真正寫的 lemma。`ppType` 負責 pretty-print 型別，`spanToJson`／`placeToJson` 把行列位置轉成 JSON。`resolveTarget` 則把使用者在命令列給的名稱解析成環境中的完整 `Name`，失敗時以 `Except String` 回傳可讀的錯誤。"
+        },
+        {
+          "title": "證明本體的語法範圍",
+          "lineRange": [
+            202,
+            436
+          ],
+          "explanation": "這組函式在 `Syntax` 層級找出目標定理本體中哪些區段屬於 tactic 證明、哪些是 term-mode 片段（例如 structure instance 的欄位、`match` 分支、`exact by ...`）。`mutual` 區塊內的 `collectTermBodyParts`、`collectStructInstFields`、`collectMatchAltParts` 互相遞迴，最後由 `collectBodySpans` 彙整。`hasMissingStructFields` 甚至進入 `MetaM` 檢查 structure 是否缺欄位，這樣才能判斷證明是否只有部分被抽取（後續的 `partial` 旗標）。"
+        },
+        {
+          "title": "名稱比對與步驟文字",
+          "lineRange": [
+            437,
+            534
+          ],
+          "explanation": "`containsNameWord` 以識別字字元邊界做整字比對，用來判斷錯誤訊息是否提到目標定理。`findMutualRange` 找出目標所在的 `mutual` 區塊範圍。`RawRoot`／`RawEvent` 是走訪 InfoTree 時的中繼紀錄，`elideStepText` 則從原始碼切出每個 tactic 的文字並正規化空白，供圖表顯示。"
+        },
+        {
+          "title": "Goal 可達性與最終狀態",
+          "lineRange": [
+            535,
+            689
+          ],
+          "explanation": "Lean 的 goal 是 metavariable（`MVarId`）。`reachExpr`／`reachGoals` 追蹤一個 goal 被 assign 的運算式中又引用了哪些其他 goal，藉此重建「哪一步打開了哪些子目標」。`classifyGoalFinal` 判斷 goal 最終是 assigned、open 還是 gone，`directStepConsts` 收集某一步直接使用的常數（即呼叫了哪些 lemma）。這是證明樹得以重建的關鍵資料。"
+        },
+        {
+          "title": "走訪 InfoTree",
+          "lineRange": [
+            690,
+            810
+          ],
+          "explanation": "`walkInfoTree` 是本檔的核心：遞迴走訪 elaboration 留下的 InfoTree，遇到落在允許範圍內的 tactic 節點就記錄 goal 的前後狀態（`goalsBefore`／`goalsAfter`）成為 `RawEvent`。`TreeWalkCtx` 帶著目標範圍、tactic 種類集合等唯讀設定，`TreeWalkState` 則累積結果。限制只看目標定理的語法範圍，避免把同檔案其他定理的步驟混進來。",
+          "tourOrder": 14
+        },
+        {
+          "title": "Goal 收集與事件輸出",
+          "lineRange": [
+            811,
+            981
+          ],
+          "explanation": "`registerGoal`／`collectEventGoals` 把所有事件提到的 goal 去重收集，連同其 `MetavarContext` 一起保存，之後 `ppGoalInfo` 才能在正確的 local context 下 pretty-print 假設（hypothesis）與目標。`emitEvents` 把 `RawEvent` 轉成 JSON 的 steps 與 events。檔尾的 `posInDeclRange`、`rangeUnion` 是處理宣告範圍的小工具。"
+        },
+        {
+          "title": "extractOneTarget：依賴走訪",
+          "lineRange": [
+            982,
+            1249
+          ],
+          "explanation": "針對單一目標：先解析名稱並確認它是 theorem（unsafe 或其他種類都直接回傳錯誤）。`inPackage` 判斷常數是否屬於使用者的 package。接著用 `work` 佇列做 BFS，從目標出發掃描每個宣告的 Expr，套件內的宣告放進 `decls`，套件外的放進 `outside`，形成 lemma 依賴圖的原料。之後處理別名、mutual 兄弟定理，並計算證明本體的語法範圍，建立 `walkCtx` 準備走訪 InfoTree。",
+          "tourOrder": 14
+        },
+        {
+          "title": "證明腳本與 Facts 組裝",
+          "lineRange": [
+            1250,
+            1382
+          ],
+          "explanation": "這段產生 `script` JSON（roots、goals、hyps、steps、events、partial），並過濾檔案訊息：只保留落在目標範圍內的錯誤，或是 mutual 群組中提到目標名稱的錯誤；後者還會擴大 `effectiveRange?`。最後以 `format: 1` 組出整份 Facts 物件，欄位與 lean/ir.ts 的 `Facts` 型別一一對應。",
+          "tourOrder": 14
+        },
+        {
+          "title": "runExtract 與 main",
+          "lineRange": [
+            1384,
+            1466
+          ],
+          "explanation": "`runExtract` 載入 setup.json（imports、plugins、dynlibs 等 Lake 設定），自行解析 header 並以 `infoState.enabled := true` 重新 elaborate 整個檔案，這樣才有 InfoTree 可走訪。v1 明確拒絕 module-header 檔案並回傳 2。它預先收集本地 theorem/def 的宣告範圍（依寬度排序）與錯誤／警告訊息，再對每個目標呼叫 `extractOneTarget`，輸出 NDJSON。`main` 只做參數解析，錯誤時印出 usage。"
+        }
+      ]
+    },
+    "skills/statechart/scripts/lean/ir.ts": {
+      "overview": "Lean 模式的中間表示（IR）定義檔，地位等同 TLA+ 模式的 ir.ts。它宣告 Extract.lean 輸出的 `Facts` 結構、passes 之間傳遞的 `LemmaGraph`、`Trust`、`ProofTree`、`Block` 等型別，以及 backend 使用的 `Flow` 圖形模型，另外提供一批純函式工具（axiom 分類、字串裁切、span 比較、doubt 格式化）。導覽步驟 14 提到的 Facts、ProofTree、Doubt 都定義在這裡。",
+      "sections": [
+        {
+          "title": "版本與預算常數",
+          "lineRange": [
+            1,
+            14
+          ],
+          "explanation": "`FORMAT_VERSION` 與 `SUPPORTED_LEAN` 鎖定 Facts 格式與支援的 Lean 版本。`STANDARD_AXIOMS`（propext、Classical.choice、Quot.sound）被視為可信，`COMPILER_AXIOMS` 則是信任編譯器的 axiom。`LEMMA_NODES`、`PROOF_BLOCKS`、`BLOCK_LINES` 等是圖表的預算上限，budget passes 依此裁切，避免圖表過大無法閱讀。",
+          "tourOrder": 14
+        },
+        {
+          "title": "Facts：抽取結果",
+          "lineRange": [
+            16,
+            126
+          ],
+          "explanation": "這些型別描述 Extract.lean 輸出的 JSON：`Decl` 與 `Outside` 是依賴宣告，`Goal`、`Step`、`Event`、`Root` 組成證明腳本 `Script`，`Message` 是編譯訊息。`Facts` 是頂層型別，`format: 1` 用字面型別鎖死版本。`Goal` 的 `final` 欄位（assigned/open/gone）與 `closedBy` 讓後續 passes 能判斷每個 goal 是否真的被證明。",
+          "tourOrder": 14
+        },
+        {
+          "title": "Lemma 圖與 Trust",
+          "lineRange": [
+            127,
+            171
+          ],
+          "explanation": "`Lemma` 記錄一個宣告的出邊（`to`，以 proof 或 definition 方式依賴）、函式庫依賴、axiom 與 sorry。`Doubt` 是 discriminated union：sorry/error 帶位置，axiom/native 帶名稱。`Trust` 分成 `own`（自身的疑點）、`below`（遞移依賴的疑點）與 `paths`（從目標到每個疑點的最短路徑），對應 trust pass 的輸出。",
+          "tourOrder": 14
+        },
+        {
+          "title": "證明樹與區塊",
+          "lineRange": [
+            172,
+            215
+          ],
+          "explanation": "`ProofTree` 以 `closes` 對應每個 goal 被哪一步關閉、又開出哪些子 goal。`Block` 是把連續步驟合併後的圖形單位，帶有 `marks`（sorry/error/open/restsOn）。`Drawn` 在 `Block` 之上加入折疊（`times`、`differentGoals`）與隱藏資訊，`BudgetedBlocks` 則是預算裁切後的結果。"
+        },
+        {
+          "title": "View 與 Flow 型別",
+          "lineRange": [
+            216,
+            319
+          ],
+          "explanation": "`Verdict` 是最終判定。`LemmaViewInfo`、`BranchViewInfo` 等是使用者自訂 view 函式收到的資訊與回傳的答案，讓使用者改寫節點標籤或隱藏 lemma。`CheckedLeanView` 用 `unique symbol` 當品牌（branded type），確保只有經過檢查的 view 才能傳入 pipeline。`Flow`、`FlowNode`、`FlowEdge` 是與 Mermaid 無關的抽象圖形模型，`CompileOutput` 是 pipeline 的回傳值。"
+        },
+        {
+          "title": "通用工具函式",
+          "lineRange": [
+            320,
+            478
+          ],
+          "explanation": "這段是純函式工具：`isStandardAxiom`、`isNativeAxiom`（用正規式辨識 `native_decide` 產生的 `_native...ax`）分類 axiom；`byText` 提供與 locale 無關的穩定排序；`clipLine`、`summarizeDoc` 裁切文字以符合 `LINE_WIDTH`；`spanContainsPlace` 等函式比較原始碼範圍。`hasSubtreeMark` 判斷子樹中是否有任何標記，用來加粗圖表的邊。"
+        },
+        {
+          "title": "狀態判定與 Doubt 格式化",
+          "lineRange": [
+            479,
+            533
+          ],
+          "explanation": "`trustStatusOf` 與 `branchStatusOf` 以固定優先順序（error > sorry > ...）把多個疑點收斂成單一狀態。`doubtKey` 以 `\\0` 分隔產生去重用的鍵，`formatDoubt` 產生人類可讀的描述。兩個 switch 的 `default` 都把值指派給 `never`，這是 TypeScript 的窮舉檢查技巧：日後新增 Doubt 種類卻忘了處理時會編譯失敗。",
+          "tourOrder": 14
+        }
+      ]
+    },
+    "skills/statechart/scripts/lean/pipeline.ts": {
+      "overview": "Lean 模式的編譯器驅動程式，`compileLean` 把 Facts 依序送過各個 passes，再交給 backends 產生 report.md、lemmas.mmd、proof.mmd 與 facts.json。它與 TLA+ 模式的 pipeline.ts 採同樣的「frontend → passes → backends」架構，是導覽步驟 14 所說「依序執行 contract、trust、reduce、budget 等 passes」的實際位置。",
+      "sections": [
+        {
+          "title": "匯入與標記輔助",
+          "lineRange": [
+            1,
+            31
+          ],
+          "explanation": "匯入所有 lemma 與 proof 相關的 passes 和 backends，從匯入清單就能看出整條管線的組成。`hasMarkInBlock` 遞迴檢查一個區塊或其子區塊是否帶有某個標記，用於後面判斷證明中是否有 open goal 或 sorry。"
+        },
+        {
+          "title": "Lemma 圖階段",
+          "lineRange": [
+            33,
+            58
+          ],
+          "explanation": "先以 `contract` 把 Facts 收斂成 lemma 圖，再 `analyzeTrust` 計算疑點。若使用者的 view 隱藏了某些 lemma，就重算 trust，確保圖表與報告一致。`reduceLemmas` 去除冗餘邊，`budgetLemmas` 依預算裁切，最後產生 lemma flowchart。注意每次改動圖之後都呼叫 `checkAxioms`，這是一種內部不變量檢查：確保任何轉換都沒有讓 axiom 從圖中消失。",
+          "tourOrder": 14
+        },
+        {
+          "title": "證明樹階段",
+          "lineRange": [
+            59,
+            107
+          ],
+          "explanation": "只有 Facts 有證明腳本時才執行：`attribute` 建立證明樹並經 `checkTree` 驗證，接著 `buildBlocks`、`analyzeProofMarks`、`inlineBlocks`、`foldSiblings`、`budgetBlocks` 逐步把步驟整理成可繪製的區塊。`targetClean` 匯總所有疑點；`allowProven: !unattributedDoubt` 表示若有疑點無法歸屬到特定步驟，圖表就不敢把任何葉節點標成 Proven。",
+          "tourOrder": 14
+        },
+        {
+          "title": "判定與輸出檔案",
+          "lineRange": [
+            109,
+            144
+          ],
+          "explanation": "收集不乾淨的原因（未證明路徑、open goals、失敗步驟），組成 `Verdict`，再產生報告。exit code 為 0 代表乾淨、1 代表有疑點，讓 CLI 與 CI 可以直接使用。輸出以 `Map` 表示檔名到內容，facts.json 也一併寫出方便除錯。"
+        }
+      ]
+    },
+    "skills/statechart/scripts/lean/passes/trust.ts": {
+      "overview": "Trust pass 計算 lemma 圖中每個宣告的疑點（doubt）：自身的 sorry、失敗步驟、自訂 axiom 與 native code，以及從依賴遞移而來的疑點，並找出從目標定理到每個疑點的最短路徑。它是導覽步驟 14 提到「計算每個宣告的 doubt」的實作，結果供 pipeline 判定與 backends 繪製信任徽章。",
+      "sections": [
+        {
+          "title": "自身疑點",
+          "lineRange": [
+            1,
+            41
+          ],
+          "explanation": "`dedupeDoubts` 以 `doubtKey` 去重並排序，確保輸出穩定。`ownDoubtsOf` 把 synthetic sorry 視為 \"error\"（elaboration 失敗），一般 sorry 視為 \"sorry\"。若 axiom 清單有 `sorryAx` 但沒有具體 sorry 位置，仍補上一筆沒有位置的 sorry；標準 axiom 被略過，native 與自訂 axiom 分別記錄。",
+          "tourOrder": 14
+        },
+        {
+          "title": "遞移疑點",
+          "lineRange": [
+            43,
+            62
+          ],
+          "explanation": "`resolveBelow` 以 memoization 遞迴累積一個 lemma 及其所有依賴的疑點，存入 `below`。這讓任何節點都能回答「我是否依賴某個未證明的東西」，也就是圖表上 restsOn 狀態的來源。由於快取在計算完成後才寫入，此寫法假設 lemma 圖沒有循環。"
+        },
+        {
+          "title": "最短疑點路徑",
+          "lineRange": [
+            64,
+            107
+          ],
+          "explanation": "從目標做 BFS（鄰居依名稱排序以保持確定性），記錄每個節點的 parent，`pathTo` 回溯出路徑。依 BFS 順序走訪，每種疑點只保留第一次遇到的路徑，因此必然是最短路徑。最後依路徑長度與鍵排序，讓報告先列出最接近目標的問題。",
+          "tourOrder": 14
+        }
+      ]
+    },
+    "skills/statechart/scripts/lean/backends/proof-chart.ts": {
+      "overview": "Proof chart backend 把預算裁切後的證明區塊（`BudgetedBlocks`）轉成抽象的 `Flow` 圖：每個區塊成為一個節點，顯示新增的假設、目標、tactic 或呼叫的 lemma，並依狀態加上信任徽章（失敗步驟、sorry、open goal、依賴未證明內容）。輸出再交給 mermaid.ts 渲染成 flowchart，即導覽步驟 14 所說「帶信任徽章的 flowchart」。",
+      "sections": [
+        {
+          "title": "匯入",
+          "lineRange": [
+            1,
+            30
+          ],
+          "explanation": "從 ../ir.ts 匯入預算常數、型別與文字工具。backend 只依賴 IR，不依賴其他 passes，維持管線各階段解耦。"
+        },
+        {
+          "title": "假設與 lemma 擷取",
+          "lineRange": [
+            31,
+            147
+          ],
+          "explanation": "`newAssumptions` 比對進入 goal 與父節點最後 goal 的假設，只顯示新增的部分，避免每個節點重複列出整個 context。`orderHypsForDisplay` 把具名假設排在 inaccessible 假設之前，`midBoxAssumptions` 處理區塊中途新增的假設。`tacticLines` 整理 tactic 文字，`invokedLemmas` 找出區塊中呼叫的、屬於目標命名空間的 lemma。"
+        },
+        {
+          "title": "信任徽章",
+          "lineRange": [
+            148,
+            171
+          ],
+          "explanation": "`restsOnBadge` 依疑點種類組出「Depends on unproven gap / custom axiom ...」等文字。`trustBadgeOf` 依優先順序 error > sorry > open > restsOn 決定徽章，失敗步驟會附上裁切後的錯誤訊息。",
+          "tourOrder": 14
+        },
+        {
+          "title": "建圖初始化",
+          "lineRange": [
+            172,
+            206
+          ],
+          "explanation": "`buildProofChart` 建立 goal 與 step 的索引 Map，並判斷是否為部分證明（腳本標記 partial 或有 term-mode root）。`usedClasses` 與 `usedRestsOnKinds` 追蹤實際用到的樣式，最後只把出現過的項目放進圖例。"
+        },
+        {
+          "title": "emitBlock：節點狀態",
+          "lineRange": [
+            207,
+            251
+          ],
+          "explanation": "`emitBlock` 是遞迴繪製每個區塊的閉包。每個節點的 `stableId` 依樹中位置產生（如 root.0.1），讓使用者的 view 可以穩定地指定某個分支。`blockAllowProven` 結合 `ancestorTainted`：只要祖先有任何疑點，子孫就不會被標成 Proven，這是保守的信任傳遞。"
+        },
+        {
+          "title": "節點內容三種模式",
+          "lineRange": [
+            252,
+            409
+          ],
+          "explanation": "被預算隱藏的區塊畫成 stub，只顯示步數與分支數。其餘依序嘗試：使用者 view 的 `branch` 回呼自訂標籤；`tactics` 模式顯示新增假設、目標（⊢）與 tactic；預設模式則顯示摘要。接著依標記決定 CSS class 與形狀：有問題的節點用 hexagon，根與乾淨葉節點用圓角，其他用方框，讓問題一眼可見。",
+          "tourOrder": 14
+        },
+        {
+          "title": "邊標籤與遞迴",
+          "lineRange": [
+            410,
+            452
+          ],
+          "explanation": "有父節點時建立邊，邊標籤是 case tag（去除與祖先重複的前綴後人類化），使用者也可透過 `caseLabel` 自訂。子樹帶有標記的邊畫成粗線，引導讀者沿著問題路徑閱讀。最後把祖先 tag 與 tainted 狀態傳給子區塊遞迴。"
+        },
+        {
+          "title": "根群組與圖例",
+          "lineRange": [
+            453,
+            511
+          ],
+          "explanation": "多個 root 時各自成為一個 group，依 `where` 命名為 Termination proof、Sub-proof 或 Case。圖例只列出實際使用過的 class，部分證明另加說明。標題可由 view 覆寫，預設為「定理短名 - proof」。"
+        }
+      ]
+    },
+    "skills/statechart/scripts/test/chart.test.ts": {
+      "overview": "TLA+ 模式最主要的單元測試檔，使用 `node:test` 與 `node:assert/strict`。它涵蓋 TLC 值的解析與比較、bug 路徑是否為最短路徑、TLC 輸出中 mark 的辨識、regions 與 parent states 的繪製決策、Mermaid 標籤的跳脫安全，以及 view 檢查與效能。導覽步驟 15 強調驗證工具本身必須值得信任，這個檔案就是第一道防線；測試名稱本身寫成完整的規格句子。",
+      "sections": [
+        {
+          "title": "匯入與測試輔助",
+          "lineRange": [
+            1,
+            124
+          ],
+          "explanation": "直接匯入各個 frontend、pass 與 backend 模組分別測試，而非只透過 CLI。`corpus` 指向 test/corpus 下的範例；`graphOf` 從狀態與步驟陣列快速建立圖；`draw` 執行從圖到 Mermaid 與報告的流程；`marked` 解析圖表中被標記的狀態。這些輔助讓每個測試只需描述資料。",
+          "tourOrder": 15
+        },
+        {
+          "title": "TLA+ 值的解析",
+          "lineRange": [
+            125,
+            217
+          ],
+          "explanation": "驗證 TLA+ 值傳給 view 時的形狀（序列從 1 起算、集合變陣列）、TLC 文法之外的值會報錯而非猜測，以及值相等性與 TLC 的比較方式一致。這呼應 Prove It Works：解析器寧可拒絕，也不靜默產生錯誤結果。",
+          "tourOrder": 15
+        },
+        {
+          "title": "Bug 路徑",
+          "lineRange": [
+            218,
+            339
+          ],
+          "explanation": "`replay` 在圖上重播路徑，確認每條 corpus bug 路徑都是到違規狀態的最短路徑。另一個測試確認 view 對每個狀態與步驟只被呼叫一次，避免使用者函式的副作用造成不一致。",
+          "tourOrder": 15
+        },
+        {
+          "title": "DOT 與 TLC mark 解析",
+          "lineRange": [
+            340,
+            462
+          ],
+          "explanation": "確認 `parseDot` 不保留讀入的原始文字，以及 TLC 印出的 mark 即使跨行換行也能對應到正確狀態。也測試反例：TLC 訊息中的 tuple 或 spec 自行印出、形似 mark 的行不能被誤認，而標籤正確但形狀錯誤的行必須報錯。"
+        },
+        {
+          "title": "Regions 與 parent states",
+          "lineRange": [
+            463,
+            738
+          ],
+          "explanation": "`truthGraphs` 準備多種小型狀態圖（xor、fork、lockstep 等），以表格驅動測試確認圖表只在 regions 能精確表達模型行為時才使用平行區域，否則改畫 parent states 並在報告中說明原因。其他測試涵蓋 region 狀態何時被標記、自迴圈、以及進入 parent 的箭頭與起始標記的畫法。",
+          "tourOrder": 15
+        },
+        {
+          "title": "Mermaid 跳脫安全",
+          "lineRange": [
+            739,
+            977
+          ],
+          "explanation": "大量測試確保使用者資料無法破壞 Mermaid 語法：`%%` 不能開啟 directive、換行不能開新行、控制字元被移除、`[[fork]]` 等保留字維持文字、C4 關鍵字不會改變圖表類型、標題中的 `<` 不能開 HTML 標籤。其中幾個還針對 Mermaid 二次解碼與 SVG 屬性改寫插入 word joiner，可見作者對渲染器行為的細緻掌握。",
+          "tourOrder": 15
+        },
+        {
+          "title": "View、迴圈與顏色",
+          "lineRange": [
+            978,
+            1235
+          ],
+          "explanation": "測試 view 無法產生圖表時的錯誤訊息、TLC 欄位順序不同時迴圈仍能找到狀態，以及 view 可以隱藏迴圈內但不能隱藏離開迴圈的步驟。名為 `__proto__`、`constructor` 等原型鍵的 region 或 group 也要正常運作，`checkView` 只接受純物件作為 colors，避免 prototype pollution 類問題。"
+        },
+        {
+          "title": "效能測試",
+          "lineRange": [
+            1236,
+            1253
+          ],
+          "explanation": "建立 100×100 的格狀圖（一萬個狀態），確認在沒有 view 的情況下 5 秒內畫完、所有狀態都出現，且最短路徑為 198 步。這是防止演算法退化成平方級的回歸測試。"
+        }
+      ]
+    },
+    "skills/statechart/scripts/test/differential.test.ts": {
+      "overview": "差分測試（differential testing）：使用 fast-check 隨機產生 TLA+ 模型與 view，分別以本專案的 statechart 編譯器與原生 TLC 檢查，斷言兩者對每條規則（invariant、deadlock、property）是否被違反、反例步數與狀態數的答案完全一致。需要設定 `TLA2TOOLS` 環境變數指向 tla2tools.jar，否則跳過。對應導覽步驟 15「比對自家判定與原生 TLC 是否一致」。",
+      "sections": [
+        {
+          "title": "產生器素材",
+          "lineRange": [
+            1,
+            56
+          ],
+          "explanation": "定義隨機生成用的素材：`PROTOTYPE_KEYS`（constructor、__proto__ 等）被刻意混入名稱、標籤與群組，測試物件鍵處理；也包含空白、Unicode 與方括號等特殊字元。`INT`、`STRING`、`values` 是 fast-check 的 arbitrary，用來組成 TLA+ 值。",
+          "tourOrder": 15
+        },
+        {
+          "title": "模型與案例生成",
+          "lineRange": [
+            57,
+            258
+          ],
+          "explanation": "`MODEL` 是描述隨機模型的 fast-check record，`caseOf` 把它轉成具體的 TLA+ 模組文字、cfg 與規則清單，`viewOf` 則產生對應的 view.mjs。把「抽象模型」與「文字輸出」分開，讓 fast-check 在失敗時能縮小（shrink）到最小反例。"
+        },
+        {
+          "title": "執行 TLC 與編譯器",
+          "lineRange": [
+            259,
+            397
+          ],
+          "explanation": "`plainTlc` 為每條規則各寫一份 cfg，以 `-workers 1` 單獨執行 TLC；`claimOf` 依 exit code（12 為 invariant/property 違反、11 為 deadlock）與 trace 訊息數判斷是否違反及步數。`compilerAnswers` 從編譯器報告解析相同資訊。`answer` 平行執行兩邊並 `deepEqual` 比對；若 view 被合理拒絕，就改用無 view 重跑，確保比較的永遠是檢查結果本身。",
+          "tourOrder": 15
+        },
+        {
+          "title": "隨機性質測試",
+          "lineRange": [
+            398,
+            416
+          ],
+          "explanation": "以 `fc.asyncProperty` 執行，預設 20 次，可用 `STATECHART_DIFFERENTIAL_RUNS` 與 `STATECHART_DIFFERENTIAL_SEED` 調整次數與重現特定 seed，方便在 CI 外做大量探索。",
+          "tourOrder": 15
+        },
+        {
+          "title": "固定回歸案例",
+          "lineRange": [
+            417,
+            565
+          ],
+          "explanation": "除了隨機案例，也有表格驅動的固定案例，例如同名的字串與 model value 必須是兩個狀態、spec 用 `PrintT` 印出形似 mark 的行不能被誤判。每個案例同樣經過 `answer` 與 TLC 比對，並額外檢查報告中包含預期文字。"
+        }
+      ]
+    },
+    "skills/statechart/scripts/test/config-fuzz.test.ts": {
+      "overview": "針對 TLC 設定檔（.cfg）解析器的模糊測試。它以固定 seed 產生 4000 份帶有隨機突變（拼錯、大小寫、怪異空白、插入、刪除）的 cfg，比對本專案的 `readConfig`／`readChecks` 與 TLC 內部解析結果是否一致；TLC 的答案由 ConfigOracle.java 透過反射取得。對應導覽步驟 15 所說「以 ConfigOracle.java 作為 oracle」。",
+      "sections": [
+        {
+          "title": "常數與生成素材",
+          "lineRange": [
+            1,
+            100
+          ],
+          "explanation": "`SEED = 1`、`CONFIGS = 4000` 讓測試可重現。關鍵字、名稱、值、空白、換行（含 `\\r`）、Unicode 怪異空白與註解清單是生成素材。`MODEL` 列出需要比對的模型相關欄位，`tableOf` 確保 oracle 輸出有 table。",
+          "tourOrder": 15
+        },
+        {
+          "title": "PRNG 與 cfg 生成",
+          "lineRange": [
+            101,
+            157
+          ],
+          "explanation": "`mulberry32` 是小型確定性亂數產生器，不依賴外部函式庫即可重現。`generate` 先組出合法的 section（SPECIFICATION 或 INIT/NEXT，加上隨機關鍵字與註解），再套用 0 到 3 次突變，並回傳 `mutated` 旗標，讓斷言知道這份設定是否可能不合法。"
+        },
+        {
+          "title": "TLC oracle 輔助",
+          "lineRange": [
+            158,
+            196
+          ],
+          "explanation": "`readInTlc` 一次啟動 JVM 執行 ConfigOracle.java，透過 stdin 傳入所有檔案路徑、逐行讀回 JSON，避免 4000 次 JVM 啟動成本。`passesTlcStartChecks` 模擬 TLC 啟動時的名稱與 SPECIFICATION/INIT 檢查，`model` 擷取需要比較的欄位。",
+          "tourOrder": 15
+        },
+        {
+          "title": "模糊測試主體",
+          "lineRange": [
+            197,
+            263
+          ],
+          "explanation": "對每份 cfg：若本專案拒絕且訊息為「TLC refuses」，TLC 也必須無法通過啟動檢查；其他拒絕只允許發生在突變過的設定上。若本專案接受，則 invariants、properties、deadlock 必須與 TLC 相同，且把解析結果重新寫回 cfg（`configText`）後，TLC 讀到的模型也要相同，等於同時驗證 parser 與 writer 的往返一致性。",
+          "tourOrder": 15
+        }
+      ]
+    },
+    "skills/statechart/scripts/test/ConfigOracle.java": {
+      "overview": "一個單檔 Java 程式（以 `java -cp tla2tools.jar ConfigOracle.java` 直接執行），作為 config-fuzz.test.ts 的 oracle：從 stdin 逐行讀取 cfg 路徑，用 TLC 自己的 `ModelConfig` 解析，再透過反射取出內部的設定表，以 JSON 輸出。這讓測試能拿「TLC 實際怎麼讀」作為標準答案，對應導覽步驟 15。",
+      "sections": [
+        {
+          "title": "最小 JSON 序列化",
+          "lineRange": [
+            1,
+            38
+          ],
+          "explanation": "不引入 JSON 函式庫，手寫 `json` 處理 Boolean、TLC 的 `Vect`、`Hashtable` 與字串；非 ASCII 與控制字元一律以 `\\u` 跳脫，確保輸出單行且穩定。`sorted` 把 Hashtable 轉成 TreeMap，讓鍵順序固定，方便 TypeScript 端用 deepEqual 比較。",
+          "tourOrder": 15
+        },
+        {
+          "title": "以反射讀取 TLC 解析結果",
+          "lineRange": [
+            40,
+            62
+          ],
+          "explanation": "透過反射存取 `ModelConfig` 的私有欄位 `configTbl`。值得注意的是註解提到的陷阱：TLC 把註解巢狀深度存在 static 欄位 `bracketCount` 且從不重設，因此在同一個 JVM 解析多份檔案時，每次都要手動歸零，否則前一份未閉合的註解會影響下一份。任何例外都轉成 `{\"error\": ...}`，保持一行一筆輸出的對應關係。",
+          "tourOrder": 15
+        }
+      ]
+    },
+    "skills/statechart/scripts/test/grid/Grid.tla": {
+      "overview": "最小的 TLA+ 規格：兩個自然數變數 x、y 從 0 開始，每一步遞增其中一個，狀態空間是無界的格狀圖。在測試中，cli.test.ts 的 `gridCase` 會複製 test/grid 目錄來建立大型案例，用以測試狀態預算等行為。它是導覽步驟 15 所說「供測試使用的最小 TLA+ 模型」。",
+      "sections": [
+        {
+          "title": "Grid 規格",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "`Init` 設定 x = 0 且 y = 0；`IncX` 與 `IncY` 各自遞增一個變數並以 `UNCHANGED` 保持另一個；`Spec` 是標準的 `Init /\\ [][Next]_vars` 形式。因為沒有上界，它的格狀結構很容易放大；cli.test.ts 會依此形狀自行合成 n×n 的狀態圖輸出，用來測試大型狀態圖的處理。",
+          "tourOrder": 15
+        }
+      ]
+    },
+    "skills/statechart/scripts/lean/backends/lemma-chart.ts": {
+      "overview": "將經預算裁剪後的 lemma 依賴圖轉為 Mermaid flowchart 結構，標示信任狀態（sorry、axiom、native 等）與檢視隱藏資訊。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/backends/mermaid.ts": {
+      "overview": "Mermaid flowchart 後端：安全編碼標籤文字、產生節點宣告並把 flow IR 渲染成 .mmd 文字行。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/backends/report.ts": {
+      "overview": "產生 Markdown 報告（report.md），彙整定理判定結果、doubt 清單、lemma 與證明分支細節。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/frontends/facts.ts": {
+      "overview": "Lean facts.json 前端：以嚴格驗證解析 Extract.lean 輸出的宣告、目標、步驟、事件與訊息，產生型別化 Facts IR。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/frontends/view.ts": {
+      "overview": "驗證使用者提供的 Lean view 模組匯出（隱藏、標籤、分組函式），回傳經檢查的 CheckedLeanView。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/attribute.ts": {
+      "overview": "將 tactic 步驟與事件歸屬到對應目標，從 facts 建構出單一父節點的 ProofTree。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/blocks.ts": {
+      "overview": "把 ProofTree 摺疊為 Drawn 區塊：合併線性鏈並在分支處切分。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/budget.ts": {
+      "overview": "依節點預算裁剪 lemma 圖與證明區塊，保留目標與所有 doubt 路徑並摘要乾淨的大子樹。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/check.ts": {
+      "overview": "驗證不變量：檢查 axiom 集合與 facts 一致，並拒絕含已消失目標或多重父節點的證明樹。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/contract.ts": {
+      "overview": "收縮宣告依賴圖：橋接編譯器輔助宣告與使用者 def，並拒絕 theorem 之間的循環。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/fold.ts": {
+      "overview": "摺疊相似的兄弟分支（依目標簽章比對），在不產生錯誤主張的前提下縮減證明圖。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/inline.ts": {
+      "overview": "將乾淨的單步 spawned 子證明內聯回父區塊，帶標記的子證明則保留。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/mark.ts": {
+      "overview": "分析證明標記：追蹤 taint 傳播、找出失敗步驟並在區塊上標示 open、sorry、error、restsOn。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/reduce.ts": {
+      "overview": "移除 lemma 圖中可經同類路徑到達的冗餘遞移邊，同時保留 doubt 路徑。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/passes/view-lemmas.ts": {
+      "overview": "套用使用者 view 隱藏乾淨的 plumbing lemma 並保留遞移邊，拒絕隱藏目標或含疑慮節點。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/run.ts": {
+      "overview": "Lean 執行層：解析並驗證 Lean toolchain、以子程序執行 Extract.lean 擷取 facts，支援 AbortSignal 與批次擷取。",
+      "sections": []
+    },
+    "skills/statechart/scripts/lean/toolchain.ts": {
+      "overview": "解析 lean-toolchain 釘選版本、驗證支援的 Lean 版本，並產生 mise 工具名稱與平台鍵值。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/lean-attribute.test.ts": {
+      "overview": "測試 attribute pass 的步驟歸屬邏輯，涵蓋 cases、<;>、first/try 回溯、have 子證明，並以 fast-check 隨機產生證明樹。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/lean-cli.test.ts": {
+      "overview": "Lean CLI 端對端測試：golden corpus 重播、參數驗證、--out 安全性、訊號清理、版本檢查與 AbortSignal。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/lean-deps.test.ts": {
+      "overview": "測試 lemma 依賴相關 pass（contract、trust、reduce、budget、checkAxioms）、compileLean 結束碼、facts 解析與 toolchain 解析。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/lean-live.test.ts": {
+      "overview": "需真實 Lean v4.34.1 的 live 測試，驗證 corpus 一致性與端對端擷取與編譯結果。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/lean-render.test.ts": {
+      "overview": "渲染測試：確認產生的 Lean flowchart 能在 mermaid 11.16.0 與 Pele 中解析與渲染，並以 fast-check 測試惡意標籤。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/lean-steps.test.ts": {
+      "overview": "測試證明區塊各 pass（blocks、inline、mark、fold、budgetBlocks）與 tactics 模式輸出。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/lean-view.test.ts": {
+      "overview": "測試 view 功能與文字工具：clipLine/summarizeDoc 截斷、case tag 翻譯、view 隱藏與安全性限制、checkLeanView 驗證。",
+      "sections": []
+    },
+    "skills/statechart/scripts/backends/cfg.ts": {
+      "overview": "產生 TLC 設定檔文字與輔助 TLA+ 模組（ChartBound、ChartRun）的 backend，用來限制狀態數並在每個狀態以 PrintT 標記違反的規則。",
+      "sections": []
+    },
+    "skills/statechart/scripts/backends/plain-text.ts": {
+      "overview": "將解析後的 TLC -tool 訊息樹重新渲染成與原生 TLC 一致的純文字輸出，包含等級前綴、執行時間格式化與分塊輸出。",
+      "sections": []
+    },
+    "skills/statechart/scripts/frontends/config.ts": {
+      "overview": "TLC .cfg 設定檔的 tokenizer 與 parser，嚴格依 TLC 規則解析 INIT/NEXT/SPECIFICATION/INVARIANT 等區段並回報錯誤。",
+      "sections": []
+    },
+    "skills/statechart/scripts/frontends/dot.ts": {
+      "overview": "解析 TLC -dump dot 輸出的狀態圖，將節點標籤轉為變數值並組成 Graph IR；同時提供行切分工具。",
+      "sections": []
+    },
+    "skills/statechart/scripts/frontends/marks.ts": {
+      "overview": "從 TLC 訊息中讀取 chart 標記（PrintT 輸出的狀態值與違反規則集合）及反例 trace，處理跨行換行的情況。",
+      "sections": []
+    },
+    "skills/statechart/scripts/frontends/spec.ts": {
+      "overview": "讀取規格的檢查項目：驗證設定檔欄位、解析 SANY XML 輸出取得定義，並找出只在初始狀態檢查的 property。",
+      "sections": []
+    },
+    "skills/statechart/scripts/frontends/trace.ts": {
+      "overview": "將 TLC 錯誤 trace 訊息轉成 Trace IR（狀態序列與迴圈起點），支援 lasso 形式的 Back to state。",
+      "sections": []
+    },
+    "skills/statechart/scripts/frontends/value.ts": {
+      "overview": "TLA+ 值的 tokenizer 與遞迴 parser，把 TLC 印出的 sequence、set、record、function 等文字轉成 Value IR，不在語法內則報錯。",
+      "sections": []
+    },
+    "skills/statechart/scripts/frontends/verdict.ts": {
+      "overview": "從 TLC 訊息判讀檢查結果：違反的 invariant/property、deadlock 或 temporal 錯誤，以及 distinct 與初始狀態數量。",
+      "sections": []
+    },
+    "skills/statechart/scripts/passes/annotate.ts": {
+      "overview": "在狀態圖上標註 bug 的 pass：依值尋找狀態、標記違規、計算 dead end、補上 trace 經過路徑並建立 lasso 迴圈。",
+      "sections": []
+    },
+    "skills/statechart/scripts/passes/paths.ts": {
+      "overview": "把 TLC 反例 trace 轉成僅包含 bug 路徑的狀態圖，用於超出 chart 預算時只畫 bug 路徑。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/cli.test.ts": {
+      "overview": "statechart CLI 的端對端測試，涵蓋 launcher、chart 預算、property 報告、訊號處理與子行程清理等行為。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/corpus.test.ts": {
+      "overview": "對 corpus 內每個 TLA+ 規格實際執行 TLC，確認產出的 chart 與 report 與提交的版本相同，並涵蓋 deadlock、迴圈等案例。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/drawn.ts": {
+      "overview": "測試輔助工具，從 Mermaid 狀態圖文字還原狀態名稱與箭頭清單以便斷言。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/java.ts": {
+      "overview": "偽裝成 java 的測試替身腳本：錄製或重播 TLC 輸出、正規化 chart tag，並可產生純文字 TLC 輸出供比對。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/messages.test.ts": {
+      "overview": "驗證 TLC 訊息解析與純文字渲染的測試，涵蓋 Windows 換行、巢狀訊息、截斷輸出與執行時間格式。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/plain-tlc.test.ts": {
+      "overview": "以差分方式比對 statechart 與原生 TLC 的判定結果，涵蓋規則評估錯誤、SYMMETRY、INSTANCE 與 CONSTRAINT 邊界案例。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/tlc-out.test.ts": {
+      "overview": "確認每個 corpus 規格的 TLC -tool 輸出經解析與重新渲染後，與 -workers 1 的原生純文字輸出一致。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/tlc.ts": {
+      "overview": "測試輔助模組，直接呼叫 tla2tools 執行原生 TLC 並與 statechart 結果比較，回傳兩者是否一致的 Verdict。",
+      "sections": []
+    },
+    "skills/statechart/scripts/frontends/view.ts": {
+      "overview": "驗證使用者提供的 view 模組（投影函式等）並將 TLA+ 值轉為 JSON，產生 CheckedView 供 pipeline 使用。",
+      "sections": []
+    },
+    "skills/statechart/scripts/passes/lift.ts": {
+      "overview": "將狀態圖中的轉移提升到共同的父狀態（region），以減少 Mermaid 圖中重複的邊。",
+      "sections": []
+    },
+    "skills/statechart/scripts/passes/loop-check.ts": {
+      "overview": "檢查繪出的 chart 中的迴圈是否忠實反映 bug 的 lasso 迴圈，並在 chart 上標記迴圈。",
+      "sections": []
+    },
+    "skills/statechart/scripts/passes/region-check.ts": {
+      "overview": "檢查依標籤分群的平行 region 是否會誤導（regions lie），即 region 間的轉移組合是否產生實際不存在的行為。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/labels.ts": {
+      "overview": "Mermaid 標籤渲染的 fuzz 測試工具：隨機產生含特殊字元的 chart，經 Mermaid 與 SVG 渲染後回讀，驗證標籤與邊是否忠實呈現。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/pipeline.test.ts": {
+      "overview": "pipeline 的整合測試：以 node:test 驗證 compile 對各種 TLC 結果、view 與規格的輸出，並檢查型別匯入與範例規格。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/render.test.ts": {
+      "overview": "渲染測試：對 charts 與 corpus 中的 chart.mmd 使用真實 Mermaid 渲染驗證輸出，並執行標籤 fuzz 測試。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/watch-pr/cli.test.ts": {
+      "overview": "watch-pr CLI 的 Bun 測試，涵蓋 parseArgs 參數解析、JSON/pretty 輸出渲染，以及 main 在假 runtime 下的端到端流程與 exit code。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/watch-pr/fakes.test-helper.ts": {
+      "overview": "測試輔助模組，提供 passing/pending/failed check 工廠與可設定的假 GitHubReader（記錄呼叫），供 cli、github、policy 測試共用。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/watch-pr/github.test.ts": {
+      "overview": "github.ts 的測試套件，驗證 checks 備援鏈、rollup node 對應、封閉 enum 解析、Bugbot review thread 標註、分頁讀取以及 context/stack 探索。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/watch-pr/policy.test.ts": {
+      "overview": "policy.ts 的測試套件，驗證 readiness 真值表、snapshot 查詢規劃、tier-major stack 判定、queued-stack 節奏、退避重試與輪詢截止時間。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/watch-pr/render.ts": {
+      "overview": "將 watcher verdict 渲染為 JSON 行或人類可讀的 pretty 輸出，包含 CI/review/merge 狀態表與 blocker 說明。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/watch-pr/types.compile.ts": {
+      "overview": "僅供型別檢查的編譯期測試，以 satisfies 與 @ts-expect-error 驗證 types.ts 中 verdict 與 ReadyPr 等 discriminated union 的約束。",
+      "sections": []
+    },
+    "skills/statechart/scripts/kill.ts": {
+      "overview": "提供跨平台的行程群組終止工具：Windows 以 taskkill /t /f 結束行程樹，POSIX 則以負 pid 送出 SIGKILL 給整個行程群組。",
+      "sections": []
+    },
+    "automations/benny/skills/reproduce-and-fix-issues/references/control-adapter.md": {
+      "overview": "定義 Benny 自動化所需的 control adapter 契約：使用者須提供一個控制技能來啟動目標 app、驅動 UI 與對應功能狀態、檢查狀態、截圖、錄影與清理；任一能力缺失時重現與修復工作必須 fail closed。",
+      "sections": []
+    },
+    "automations/benny/skills/reproduce-and-fix-issues/references/feature-map.example.md": {
+      "overview": "使用者可見功能地圖的範本與虛構範例，逐一描述每個功能的進入路徑、adapter 驅動方式、穩定 selector、需測試的狀態、前置條件、證據交叉比對與注意事項，並附完整性檢查清單；使用時須複製到 `.cursor/automations/benny/` 之外並設定 `control.feature_map_path`。",
+      "sections": []
+    },
+    "automations/benny/skills/reproduce-and-fix-issues/references/verify-existing-fix.md": {
+      "overview": "當既有 pull request 或已合併 commit 可能已修復回報問題時的驗證模式：先確認修復成品、在隔離 worktree 中保護工作樹、分別量測 baseline 與修補後版本，並以 Confirmed／Insufficient fix／Inconclusive 判定結果後清理。",
+      "sections": []
+    },
+    "automations/benny/templates/reproduce-automation-prompt.md": {
+      "overview": "Reproduce 自動化的提示詞範本，指示 agent 等待 triage 判定為 bug/performance 後，透過真實 UI 重現問題兩次，必要時嘗試有界限的修正並開 draft PR，且僅由 coordinator 發送 Slack 訊息。",
+      "sections": []
+    },
+    "automations/benny/templates/triage-automation-prompt.md": {
+      "overview": "Triage 自動化的提示詞範本，由 Slack 頂層回報觸發，交由 triage skill 負責分類、去重、路由與 tracker 寫入，並以單一 [benny:bug]/[benny:performance]/[benny:other] 標記結束判定。",
+      "sections": []
+    },
+    "docs/guide/01-setup.md": {
+      "overview": "安裝與初始設定頁：說明如何在 Cursor 或 Claude Code 安裝 pstack plugin、以 /setup-pstack 選擇各角色模型與推理預算、接受驗證技能產生提議、控制 token 成本並執行第一個任務。",
+      "sections": []
+    },
+    "docs/guide/02-poteto-mode.md": {
+      "overview": "說明 /poteto-mode 作為入口如何比對 22 個 playbook 並路由任務，涵蓋 prompt 應包含的五要素、/sharpen 與 /reframe、簡短追問、以「new task」切換任務、worktree 隔離與長時間執行。",
+      "sections": []
+    },
+    "docs/guide/03-understand.md": {
+      "overview": "介紹修改前理解程式碼的方式：唯讀 Investigation playbook、/how 追蹤行為、/why 挖掘歷史、/teach 綜合解說、/recall 重建個人脈絡，以及 Session pickup 接手先前工作。",
+      "sections": []
+    },
+    "docs/guide/04-design.md": {
+      "overview": "設計階段指南：以 /architect 定型別與邊界、/arena 平行多方案並交叉評審、/swarm 切片平行檢查、/interrogate 對抗式審查，搭配原型、README 先行與多階段計畫，並提供設計投入程度的階梯。",
+      "sections": []
+    },
+    "docs/guide/05-build-and-clean.md": {
+      "overview": "建置與清理指南：示範 Bug fix、Feature、Refactoring、Perf 等 playbook 的 prompt 寫法，介紹 /tdd、typescript-best-practices，以及以 /deslop、/unslop、/no-comments 清理 diff 與文字。",
+      "sections": []
+    },
+    "docs/guide/06-verify-and-ship.md": {
+      "overview": "驗證與出貨指南：說明預先定義完成條件、以 /benchmark-checklist 審查數字、建立與維護專案驗證技能及形式驗證技能、以 statechart 呈現行為，並透過 Opening a PR、Babysit、Shipping playbook 推進 PR 合併。",
+      "sections": []
+    },
+    "docs/guide/09-make-it-yours.md": {
+      "overview": "客製化指南：介紹以 /automate-me 產生個人 mode、/reflect 擷取教訓、/correct 修正重複錯誤、/no-prose 精簡代理文字、撰寫技能、/technical-writing、盲測技能變更（Eval playbook）及 /make-bot-ui。",
+      "sections": []
+    },
+    "docs/guide/10-recipes-and-pitfalls.md": {
+      "overview": "食譜與陷阱彙整：提供十多個可直接複製的 prompt 範例（理解子系統、原型、計畫、審查分支、TDD、形式驗證、導正偏離的執行等），並列出常見使用錯誤。",
+      "sections": []
+    },
+    "skills/create-verification-skill/references/feature-map-example/README.md": {
+      "overview": "示範用的 Notes 應用驗證地圖索引，定義基線前置條件、驅動慣例、證據與略過回報規則，以及每個 feature 檔案必須遵循的四段 H2 結構契約。",
+      "sections": []
+    },
+    "skills/create-verification-skill/references/feature-map-example/create-note.md": {
+      "overview": "「建立筆記」功能的驗證食譜範例，涵蓋瀏覽器與 CLI 建立、取消草稿、持久化確認與清理，並以 control-notes 指令配對每個使用者動作與可觀察結果。",
+      "sections": []
+    },
+    "skills/create-verification-skill/references/feature-map-example/search.md": {
+      "overview": "「搜尋筆記」功能的驗證食譜範例，涵蓋工具列、鍵盤快捷鍵與 CLI 搜尋的標題／內文比對、空結果與清除狀態，並列出 debounce 等驗證陷阱。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/authoring-a-skill.md": {
+      "overview": "撰寫或修改 skill 的 playbook：使用 create-skill 建立 SKILL.md、驗證 frontmatter 與交叉連結，並強調精簡 prose、只保留會改變決策的內容。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/autonomous-run.md": {
+      "overview": "自主執行 playbook：先定義可檢查的結束條件，再以 /loop 喚醒機制反覆迭代、每輪最小變更並驗證，直到條件達成為止。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/autopilot-full.md": {
+      "overview": "全自動駕駛 playbook：每個 PR 指派一位 owner 從建置走到合併，由未參與寫碼的 swarm 驗證後才能合併，並規範 forge 選擇、rebase、countersign 與 /loop 稽核。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/autopilot-stack.md": {
+      "overview": "Autopilot-full 的不合併變體：PR 驗證通過且 CI 綠燈後即停下交給 operator，並允許基於其他 PR 的堆疊式分支。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/babysit.md": {
+      "overview": "Babysit playbook：宣告 drive/threads-only/check 模式，依衝突、review threads、CI 的順序逐一清理 PR，並審慎分類 Bugbot 意見，從不自行合併。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/eval.md": {
+      "overview": "評估實驗 playbook：規範盲測原則、預先註冊變體與評分標準、以 arena 平行產生候選並由他家 vendor 的盲測 judge 評分，最後決定是否推廣變體。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/hillclimb.md": {
+      "overview": "Hillclimb playbook：針對單一可量測指標持續迭代，凍結量測 harness、以 decision.tsv 記錄每次嘗試，一次一變更、量測後保留或回退。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/investigation.md": {
+      "overview": "唯讀調查 playbook：追蹤相關程式碼（動機問題轉 why skill），輸出帶引用的說明或含取捨表的建議，並以 unslop 潤飾回覆，不做程式碼變更。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/multi-phase-plan.md": {
+      "overview": "多階段/多 PR 計畫 playbook：計畫本身就是交付物，列出 PR 落地順序、相依圖與每個 PR 的 unit/live/perf 驗證框，交回後等待 operator 明確同意才執行。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/pause-safely.md": {
+      "overview": "安全暫停 playbook：在安全邊界停止、以 wip: commit 保存工作，並寫下可供冷啟動 agent 接手的 resume 筆記。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/perf-issue.md": {
+      "overview": "效能問題 playbook：以 control skill 擷取 baseline trace 並用 benchmark-checklist 檢核，依七條效能箴言由便宜到昂貴嘗試，每個修正都綁定量測數據。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/prototype.md": {
+      "overview": "原型 playbook：以拋棄式實驗快速做出設計決策，在隔離 scratch 目錄並以切換器並列多種變體，驗證後將選定方向交給 Feature 正式實作。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/refactoring.md": {
+      "overview": "重構 playbook：先釘住行為契約，再依 model-the-domain、subtract-before-you-add 等原則以小步驟保持行為不變地重塑結構，並以降低 reader load 作為成功指標。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/runtime-forensics.md": {
+      "overview": "Runtime 鑑識 playbook：在執行中的程序上擷取 CPU profile、heap snapshot 或 CDP trace，化約出關鍵證據並以注入式 instrumentation 證實機制，產出帶引用的診斷。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/session-pickup.md": {
+      "overview": "接續工作階段 playbook：讀取先前 agent 的 transcript 或軌跡重建狀態、比對已完成與待辦，再轉交對應 playbook，並在真實產物上驗證繼承的結論。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/shipping.md": {
+      "overview": "出貨 playbook：獨立驗證每個 PR，只從底部依序合併連續已驗證的區段，以 git patch-id 確認 verdict 仍適用，合併期間不碰 stack。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/trace-forensics.md": {
+      "overview": "Trace 鑑識 playbook：針對既有的 trace、heap snapshot 或 spindump 檔案，轉存成 sqlite 可查詢形式，縮小到熱路徑並對應回原始碼產出診斷。",
+      "sections": []
+    },
+    "automations/benny/FOR_AGENTS.md": {
+      "overview": "benny 自動化意圖說明，描述兩個協作的 Cursor automation（Slack 問題回報分類與確認 bug 的重現修復）的觸發條件、行為、工具與共用規則，供 agent 據此執行安裝流程。",
+      "sections": []
+    },
+    "automations/benny/skills/setup-benny/SKILL.md": {
+      "overview": "benny 安裝技能：引導將自動化包複製到目標 repo、啟用 pstack、調整外部設定（Slack、tracker、routing、control adapter、模型與預算），並準備與測試兩個 live automation。",
+      "sections": []
+    },
+    "automations/benny/skills/triage-issue-reports/references/routing.example.md": {
+      "overview": "分類技能使用的 routing map 範例，以 YAML 定義依產品領域、程式路徑、錯誤特徵比對的路由、目的頻道與 owner、fallback 及 ping 政策，需複製到 pack 外並替換佔位符。",
+      "sections": []
+    },
+    "skills/arena/SKILL.md": {
+      "overview": "arena 技能：以相同 prompt 平行派生多個候選者（不同模型），依 rubric 交叉評審、挑選基底，再把落選者的強項嫁接進來並驗證。",
+      "sections": []
+    },
+    "skills/automate-me/SKILL.md": {
+      "overview": "automate-me 技能：將使用者的工作習慣整理成個人化 -mode 技能，串接 transcript 挖掘、Cursor 內建 create-skill 與 unslop 文字紀律，支援新建或更新既有技能。",
+      "sections": []
+    },
+    "skills/benchmark-checklist/SKILL.md": {
+      "overview": "benchmark-checklist 技能：在回報或依據效能數據行動前，逐項檢核瓶頸、調校、上限、錯誤、可重複性、相關性與工作是否真正發生。",
+      "sections": []
+    },
+    "skills/blast-radius/SKILL.md": {
+      "overview": "blast-radius 技能：找出變更可能在 diff 之外造成的破壞，並以實際執行程式而非文字推論來證明安全性所依賴的關鍵事實；與 how、why 技能互補。",
+      "sections": []
+    },
+    "skills/bro/SKILL.md": {
+      "overview": "bro 技能：以去除術語、簡潔口語的方式重述上一則訊息。",
+      "sections": []
+    },
+    "skills/correct/SKILL.md": {
+      "overview": "correct 技能：找出 agent 在 repo 中反覆犯的錯誤類別，依序以架構、型別、lint、測試、文件的優先順序讓錯誤無法再發生，並證明檢查能抓到過去的真實錯誤。",
+      "sections": []
+    },
+    "skills/create-formal-verification-skill/SKILL.md": {
+      "overview": "create-formal-verification-skill 技能：在 bug 代價最高、測試最難觸及之處挑選目標，以合適工具形式化驗證一個性質，並產出專案本地技能供後續 agent 驗證變更。",
+      "sections": []
+    },
+    "skills/figure-it-out/SKILL.md": {
+      "overview": "figure-it-out 技能：沒有現成 playbook 時設計可稽核的流程，依任務調整嚴謹度、執行假設驗證迴圈並記錄決策，適用大型遷移或多部分變更。",
+      "sections": []
+    },
+    "skills/how/SKILL.md": {
+      "overview": "how 技能：回答「X 如何運作」與程式放置/分層問題，派生唯讀子代理探索 codebase 並撰寫給資深工程師的架構說明。",
+      "sections": []
+    },
+    "skills/in-your-own-words/SKILL.md": {
+      "overview": "in-your-own-words 技能：以自己的話重述使用者的目標與想解決的問題。",
+      "sections": []
+    },
+    "skills/interrogate/SKILL.md": {
+      "overview": "對抗式審查技能：讓多個 adversary 子代理嘗試破壞某個變更或設計，只有經實際執行證實的發現才會留下並回報，不套用修正。",
+      "sections": []
+    },
+    "skills/ketchup-video/SKILL.md": {
+      "overview": "/ketchup 的影片變體：以不超過 10 張投影片的短片（附字幕）呈現自上次訊息以來的進度，並在下方以文字列出待使用者決定的事項。",
+      "sections": []
+    },
+    "skills/ketchup/SKILL.md": {
+      "overview": "/ketchup 技能：以白話與小型視覺化向使用者補上自其最後一則訊息後聊天中的變化，並列出所有待其決定的事項；整個回合保持唯讀。",
+      "sections": []
+    },
+    "skills/maintain-formal-verification-skill/SKILL.md": {
+      "overview": "形式驗證維護技能：找出觸及已驗證程式碼的 commit，更新模型、harness 或性質以貼近現況，重新執行並判斷每個失敗是驗證漂移還是程式碼 bug。",
+      "sections": []
+    },
+    "skills/maintain-verification-skill/SKILL.md": {
+      "overview": "定期維護專案驗證技能與 feature map 的流程：每個 feature 平行讀原始碼並以一個 live session 實測，最多產出一個包含已證實修正的 PR。",
+      "sections": []
+    },
+    "skills/make-bot-ui/SKILL.md": {
+      "overview": "說明如何建立自訂 UI 頁面，透過本機 server 以 webhook 喚醒 bot，並安全保管 sender key 及經 Tailscale tailnet 對外提供。",
+      "sections": []
+    },
+    "skills/no-comments/SKILL.md": {
+      "overview": "/no-comments 技能：派出 comment-sicko 子代理審查註解，審核其報告、套用被接受的發現，並為宣稱的約束提出結構化編碼。",
+      "sections": []
+    },
+    "skills/no-prose/SKILL.md": {
+      "overview": "/no-prose 技能：盤點 agent 導向的非結構化文字，把可強制的規則轉成程式碼、型別、lint 與測試，其餘文字以盲測 ablation 修剪。",
+      "sections": []
+    },
+    "skills/poteto-help/SKILL.md": {
+      "overview": "pstack 的說明技能：引導使用者完成安裝、使用 /poteto-mode，以及為任務挑選合適的 skill、playbook 或 principle，並提供可直接送出的 prompt。",
+      "sections": []
+    },
+    "skills/poteto-help/references/prompting.md": {
+      "overview": "撰寫 prompt 的指引：該放入與省略的內容、先載入脈絡、先設計再規劃、簡短追問與離開前的交代。",
+      "sections": []
+    },
+    "skills/poteto-help/references/recipes.md": {
+      "overview": "可直接複製的 prompt 範例集，依理解、建構、設計與規劃、審查與出貨、離開與返回分類。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/visual-parity.md": {
+      "overview": "視覺一致性 playbook：先建立截圖 baseline，逐元件遷移並以影像 diff 驗證至零差異，禁止竄改 baseline 或 harness。",
+      "sections": []
+    },
+    "skills/poteto-mode/playbooks/worktree-cleanup.md": {
+      "overview": "Worktree 與模擬器清理 playbook：以 worktree-audit.sh 盤點分類，對照釘選／進行中的聊天交叉確認後，才對不可逆刪除暫停確認。",
+      "sections": []
+    },
+    "skills/poteto-mode/references/bugbot-triage.md": {
+      "overview": "Bugbot 審查意見分流參考：提供決策準則、學習模式格式、常見可略過類型與預設需詢問的情況，以及近期 babysit 累積的候選經驗。",
+      "sections": []
+    },
+    "skills/principle-attack-the-premise/SKILL.md": {
+      "overview": "原則：當多個共享同一前提的修正都在同一關卡失敗時，先寫下並直接檢驗該前提，再寫下一個修正。",
+      "sections": []
+    },
+    "skills/principle-boundary-discipline/SKILL.md": {
+      "overview": "原則：把驗證、型別收斂與錯誤處理集中在系統邊界（CLI、設定、網路、外部 API），內部信任型別並保持業務邏輯為純函式。",
+      "sections": []
+    },
+    "skills/principle-build-the-lever/SKILL.md": {
+      "overview": "原則：非瑣碎的工作應打造可重跑的工具（codemod、script、generator 或子代理技能）來完成或證明，而非手動處理。",
+      "sections": []
+    },
+    "skills/principle-encode-lessons-in-structure/SKILL.md": {
+      "overview": "原則：發現重複的指示或修正時，將規則編碼為 lint、metadata、runtime check 或 script，而不是更多文字。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/bootstrap.ts": {
+      "overview": "poteto-mode 工具腳本的相依性自舉模組：以 package.json 與 bun.lock 的雜湊判斷是否需執行 bun install，安裝後重新啟動目前程序。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/package.json": {
+      "overview": "poteto-mode 工具腳本的私有套件設定：宣告 commander 相依、bun-types 與 typescript 開發相依，以及 watch-pr 的測試與型別檢查指令。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/watch-pr/tsconfig.json": {
+      "overview": "watch-pr 的 TypeScript 編譯設定：strict、esnext、bundler 模組解析、只做型別檢查不輸出，並載入 bun-types。",
+      "sections": []
+    },
+    "skills/poteto-mode/scripts/worktree-audit.sh": {
+      "overview": "唯讀的 git worktree 清理稽核腳本：依大小、合併狀態、未提交變更、PR 狀態與最近使用的聊天分類每個 worktree，並建議處理分組，從不刪除。",
+      "sections": []
+    },
+    "skills/principle-exhaust-the-design-space/SKILL.md": {
+      "overview": "原則技能：在程式碼庫中缺乏先例的新穎 UI 互動或架構決策時，先建立 2-3 個競爭原型並排比較再做決定，也適用於重視手感的產品設計決策。",
+      "sections": []
+    },
+    "skills/principle-experience-first/SKILL.md": {
+      "overview": "原則技能：當實作便利性與使用者體驗衝突時選擇體驗，主張少而精的功能、先原型後投入、打磨細節與收緊核心循環，並將函式庫使用者與後續維護者也視為使用者。",
+      "sections": []
+    },
+    "skills/principle-explain-the-number/SKILL.md": {
+      "overview": "原則技能：在量測前後解釋數字，先寫下決策與雜訊底線、找出限制結果的資源、排除其他可能被量測到的因素，並保留執行次數、離散度與瓶頸資訊；效能數字需搭配 benchmark-checklist 技能。",
+      "sections": []
+    },
+    "skills/principle-foundational-thinking/SKILL.md": {
+      "overview": "原則技能：撰寫邏輯前先確立資料形狀與核心型別，思考並行 actor 共享狀態的風險，並優先搭建 CI、測試與共用型別等鷹架。",
+      "sections": []
+    },
+    "skills/principle-guard-the-context-window/SKILL.md": {
+      "overview": "原則技能：在 context 即將填滿時保護 context window，將大量輸出交給子代理處理、主執行緒只保留摘要，並限制每階段的檔案範圍與回合預算。",
+      "sections": []
+    },
+    "skills/principle-laziness-protocol/SKILL.md": {
+      "overview": "原則技能：重構或評估 diff 大小時偏向刪除，將重複決策集中為單一真實來源，並做出能解決問題的最小變更。",
+      "sections": []
+    },
+    "skills/principle-make-operations-idempotent/SKILL.md": {
+      "overview": "原則技能：設計可承受崩潰、重啟與重試的冪等操作，依現有狀態推導每一步、讓殘留物可被辨識為過期，並以暫存路徑加 rename 寫入。",
+      "sections": []
+    },
+    "skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md": {
+      "overview": "原則技能：引入新的內部 API 時，在同一波變更中遷移所有呼叫端並刪除舊 API，而非保留相容層，並說明適用前提。",
+      "sections": []
+    },
+    "skills/principle-minimize-reader-load/SKILL.md": {
+      "overview": "原則技能：降低讀者理解程式碼的負擔，從追蹤層數與隱藏可變狀態兩個軸向著手，摺疊只轉發的包裝層並縮小狀態範圍。",
+      "sections": []
+    },
+    "skills/principle-model-the-domain/SKILL.md": {
+      "overview": "原則技能：以資料結構（狀態機、型別模型、discriminated union、reducer 等）編碼領域知識取代分散的條件分支，讓非法狀態無法表示，同時避免過度抽象。",
+      "sections": []
+    },
+    "skills/principle-never-block-on-the-human/SKILL.md": {
+      "overview": "原則技能：人類以非同步方式監督，代理應對可逆工作自行決策並先做後報，僅對 force-push、刪除正式資料等不可逆操作要求確認。",
+      "sections": []
+    },
+    "skills/principle-outcome-oriented-execution/SKILL.md": {
+      "overview": "原則技能：在具明確階段邊界的計畫性重寫與遷移中，以可驗證的最終狀態為目標，接受經規劃且可逆的中間破壞，避免拋棄式相容程式碼，並於完成時進行完整驗證。",
+      "sections": []
+    },
+    "skills/principle-redesign-from-first-principles/SKILL.md": {
+      "overview": "原則技能：整合新需求時不要硬接在既有設計上，而是假設該需求從一開始就是基礎前提來重新設計，並將變更傳遞到型別、文件與範例後逐步交付。",
+      "sections": []
+    },
+    "skills/principle-separate-before-serializing-shared-state/SKILL.md": {
+      "overview": "原則技能：並行 actor 可能寫入同一檔案、分支或鍵時，先消除共享、讓每個 actor 擁有獨立狀態，只有在單一寫入者是真正不變式時才以結構化方式序列化存取。",
+      "sections": []
+    },
+    "skills/principle-subtract-before-you-add/SKILL.md": {
+      "overview": "原則技能：演進系統時先移除死碼、多餘驗證器與空殼參照再建構，持續投資簡化並僅針對實際使用情境設計。",
+      "sections": []
+    },
+    "skills/principle-test-behavior-not-implementation/SKILL.md": {
+      "overview": "原則技能：測試應斷言程式使用者可觀察的行為，以「破壞行為」與「改變內部」兩種想像編輯判斷測試價值，保留能抓到前者且承受後者的測試。",
+      "sections": []
+    },
+    "skills/principle-type-system-discipline/SKILL.md": {
+      "overview": "原則技能：讓編譯器拒絕不可能的狀態，包括為語意原始型別加上 brand、在邊界解析外部資料、窮舉變體並從權威 schema 推導型別；TypeScript 細節導向 typescript-best-practices 技能。",
+      "sections": []
+    },
+    "skills/recall/SKILL.md": {
+      "overview": "Recall 技能：在開始或恢復工作前，從自身聊天紀錄、即時狀態與共享紀錄（PR、議題、錯誤追蹤）重建近期工作脈絡，透過平行子代理挖掘後依固定輸出契約交付精簡現況摘要。",
+      "sections": []
+    },
+    "skills/reflect/SKILL.md": {
+      "overview": "Reflect 技能：從當前對話紀錄挖掘可持久的學習，將每項學習對應到既有技能的具體編輯提案，分為接受、拒絕與待辦，並在核准後才編輯技能副本。",
+      "sections": []
+    },
+    "skills/reframe/SKILL.md": {
+      "overview": "Reframe 技能：為操作者所建構的東西教授專家術語、借用鄰近領域的詞彙與類比，並以新詞彙改寫其描述，所有引用連結須經確認。",
+      "sections": []
+    },
+    "skills/sharpen/SKILL.md": {
+      "overview": "Sharpen 技能：讓任務更深入而非更龐大，先指出頂尖專業人士會做的事、原始素材、方法工具與外部驗證方式，再據此改寫提示詞。",
+      "sections": []
+    },
+    "skills/statechart/references/render.md": {
+      "overview": "說明如何用 Pele 將 .mmd 渲染為 SVG，以及 TLA+ stateDiagram 與 Lean 4 flowchart 圖表所用的顏色 class（breaks、bugPath、sorry、axiom 等）與主題 CSS 變數。",
+      "sections": []
+    },
+    "skills/statechart/scripts/package.json": {
+      "overview": "statechart 腳本的私有 ESM 套件設定，定義以 Node 原生 test runner 執行 test/*.test.ts，並以 fast-check 作為 property-based testing 的開發依賴。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/charts/Braces.mmd": {
+      "overview": "測試用 Mermaid stateDiagram，狀態標籤含大括號、引號與冒號等需跳脫的實體字元，並標記違反規則的狀態。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/charts/Escapes.mmd": {
+      "overview": "測試用 Mermaid stateDiagram，在複合狀態中使用 #lt;、#35; 等 HTML 實體跳脫，驗證標籤跳脫的渲染。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/charts/Phases.mmd": {
+      "overview": "測試用 Mermaid stateDiagram，包含圖例與並行區域（At the same time）的分組狀態圖，作為 chart 輸出的黃金範例。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/grid/Grid.cfg": {
+      "overview": "Grid 測試模型的 TLC 設定，指定 SPECIFICATION Spec 並關閉死鎖檢查。",
+      "sections": []
+    },
+    "skills/statechart/scripts/test/grid/sany.out": {
+      "overview": "Grid 模組經 SANY 解析後輸出的 XML 語法樹快照，作為解析相關測試的固定資料。",
+      "sections": []
+    },
+    "skills/statechart/scripts/tsconfig.json": {
+      "overview": "statechart 腳本的 TypeScript 設定：noEmit、strict 模式，僅供型別檢查（執行時由 Node 原生剝除型別）。",
+      "sections": []
+    },
+    "skills/tdd/SKILL.md": {
+      "overview": "tdd 技能：在有明確低成本測試路徑時，先寫會失敗的回歸測試再修 bug；並說明測試不切實際時的替代驗證與 guardrails。",
+      "sections": []
+    },
+    "skills/teach/SKILL.md": {
+      "overview": "teach 技能：結合 how 與 why 技能的發現，以白話、依對方步調解釋一段工作是什麼、如何運作與為何如此設計。",
+      "sections": []
+    },
+    "skills/technical-writing/SKILL.md": {
+      "overview": "technical-writing 技能：分層技術寫作標準，結合 Diátaxis 結構、Google developer style、STE 規則與 Global English，用於文件、RFC、PR 描述與 commit message。",
+      "sections": []
+    },
+    "skills/typescript-best-practices/SKILL.md": {
+      "overview": "TypeScript 最佳實務技能：在讀寫 .ts/.tsx 時套用，以規則表摘要型別紀律，並指向 patterns 參考文件。",
+      "sections": []
+    },
+    "skills/typescript-best-practices/references/patterns.md": {
+      "overview": "TypeScript 模式參考：branded types、discriminated unions、unknown 優於 any、避免 as 轉型、窄化階層、窮舉檢查、satisfies、邊界驗證與 schema 衍生型別等範例。",
+      "sections": []
+    },
+    "skills/why/SKILL.md": {
+      "overview": "why 技能：從 commit 與 PR 討論等紀錄回答「為什麼這樣設計」，引用作者原話並標示推論與紀錄未涵蓋之處。",
+      "sections": []
+    }
+  }
+}
